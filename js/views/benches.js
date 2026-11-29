@@ -25,6 +25,8 @@
       b.addEventListener('click', function () { ctx.pick(g[0]); });
       btns[g[0]] = b; bar.appendChild(b);
     });
+    /* the picture's buttons, clearly buttons, the same in every lab (labs-shared/picbuttons; Daniel, 28 Nov 2026, his choice B) */
+    if (global.PicButtons) global.PicButtons.mark(bar);
     var pair = h('div', 'asv__pair');
     function box(title) {
       var f = h('figure', 'asv__box');

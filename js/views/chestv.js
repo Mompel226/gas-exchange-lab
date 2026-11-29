@@ -230,6 +230,8 @@
     /* what to look at: at the top of the picture they change */
     var views = h('div', 'c3v__views');
     [vWhole, vDome, vRibs].forEach(function (b) { views.appendChild(b); });
+    /* the picture's buttons, clearly buttons, the same in every lab (labs-shared/picbuttons; Daniel, 28 Nov 2026, his choice B) */
+    if (global.PicButtons) global.PicButtons.mark(views, { ask: false });   /* over the dark 3D chest: the keys, no words (they read dark on dark) */
     stage.appendChild(views);
     var A = null, AN = null, name = namer(stage, 48, 40), q = 0, d = 0, ci = 0, tq = 0, td = 0, raf = 0, last = 0;
     var mode = 'whole', from = 'whole', mk = 1, turned = false, phase = 'rest', custom = null;
