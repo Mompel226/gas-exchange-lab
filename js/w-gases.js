@@ -100,7 +100,30 @@
      The counts keep each gradient true at every moment, as a density (the air is 260 units high and the blood 170; tools/film-truth.mjs measures it).
      A molecule on the screen is [x, y, opacity, 1 if it is on a cell (oxygen) or in the plasma (carbon dioxide), else 0]. */
   var SITES = 7, HELD = 2, FLY = 2.6;
-  function sway(q, w) { return [9 * Math.sin(w * q.f1 + q.a), 7 * Math.sin(w * q.f2 + q.b)]; }
+  function sway(q, w) { return [9 * Math.sin(w * q.f1 + q.a), 7 * Math.sin(w * q.f2 + q.b)]; }   /* a dissolved molecule, carried by the plasma */
+  /* A molecule of air moves in a straight line at one speed until it hits the wall, with the bulge of its nucleus, or the edge of the picture
+     (Daniel, 29 Nov 2026: no molecule turns where there is nothing to hit, and none quivers on one spot). B = the space: x0, x1, y0 and the
+     height of its floor at x (floorAt). way: the straight pieces of its path, each [from which moment, x, y, vx, vy], traced once and kept,
+     so that any moment can be drawn. A molecule's centre stops 7 from a wall, where its own edge meets it */
+  var ROAM = 44, TRACE = 1 / 60;
+  function roam(q, w, B) {
+    var g = q.way || (q.way = [[0, q.x, Math.min(q.y, B.floorAt(q.x)), ROAM * Math.cos(q.a), ROAM * Math.sin(q.a)]]), s = g[g.length - 1], i;
+    for (q.seen = q.seen || 0; q.seen < w; q.seen += TRACE) {
+      var x = s[1] + s[3] * (q.seen - s[0]), y = s[2] + s[4] * (q.seen - s[0]), vx = s[3], vy = s[4];
+      if (x < B.x0 && vx < 0 || x > B.x1 && vx > 0) vx = -vx;
+      if (y < B.y0 && vy < 0) vy = -vy;
+      if (y > B.floorAt(x)) {
+        var nx = B.floorAt(x + 1) - B.floorAt(x - 1), L = Math.sqrt(nx * nx + 4), d = (vx * nx - vy * 2) / L;
+        if (d < 0) { vx -= 2 * d * nx / L; vy += 4 * d / L; }
+      }
+      if (vx !== s[3] || vy !== s[4]) g.push(s = [q.seen, x, y, vx, vy]);
+    }
+    for (i = g.length - 1; i > 0 && g[i][0] > w; i--);
+    s = g[i];
+    return [s[1] + s[3] * (w - s[0]), s[2] + s[4] * (w - s[0])];
+  }
+  function bulge(x) { var s = 1 - Math.abs(x - 300) / 80; return s > 0 ? 15 * s * s * (3 - 2 * s) : 0; }
+  var AIRBOX = { x0: 7, x1: 633, y0: 7, floorAt: function (x) { return Y.wall - 7 - bulge(x); } };
   function beltX(pos, w) { return ((pos + w * BLOOD) % BELT + BELT) % BELT - 108; }
   /* the blood's cells: single file, 7.5 µm across in a capillary 8 µm wide, each loading oxygen as it passes */
   function cellAt(i, w) {
@@ -127,16 +150,16 @@
   }
   /* from the air to a moving place in the blood: it floats, crosses the wall, and arrives exactly when that place gets there */
   function flying(q, left, to, x0, w) {
-    var v = sway(q, w), s = 1 - left / FLY, ax = x0 - 34 + v[0], ay = q.ya + v[1];
-    if (s < .42) return [ax, ay, Math.min(1, s / .16), 0];
-    var k = ease((s - .42) / .58);
-    return [lerp(ax, to[0], k), lerp(ay, to[1], k), 1, 0];
+    /* straight across the wall, at one speed, from a place in the air */
+    var s = 1 - left / FLY, ax = x0 - 34, ay = q.ya;
+    return [lerp(ax, to[0], s), lerp(ay, to[1], s), Math.min(1, s / .16), 0];
   }
   /* from the blood, across the wall, into the air, where it fades as the air moves it away */
   function leaving(q, over, from, w) {
-    var v = sway(q, w), k;
-    if (over < 1.3) { k = ease(over / 1.3); return [lerp(from[0], q.xc + v[0], k), lerp(from[1], q.ya + v[1], k), 1, 0]; }
-    return over < 3.3 ? [q.xc + v[0], q.ya + v[1], 1 - (over - 1.3) / 2, 0] : null;
+    /* straight on, at one speed: it crosses the wall and goes on into the air, where it fades */
+    if (over > 3.3) return null;
+    var u = over / 1.3;
+    return [lerp(from[0], q.xc, u), lerp(from[1], q.ya, u), over < 1.3 ? 1 : 1 - (over - 1.3) / 2, 0];
   }
   function o2Site(q, w) {
     var c = cellAt(q.cell, w), p = onCell(c, q.ox, q.oy);
@@ -178,7 +201,7 @@
   function gasAt(kind, w) {
     var out = [];
     function add(p) { if (p) out.push(p); }
-    GASES.air.forEach(function (q) { if (q.kind === kind) { var v = sway(q, w); out.push([q.x + v[0], q.y + v[1], 1, 0]); } });
+    GASES.air.forEach(function (q) { if (q.kind === kind) { var v = roam(q, w, AIRBOX); out.push([v[0], v[1], 1, 0]); } });
     if (kind === 'o2') {
       GASES.sites.forEach(function (q) { add(o2Site(q, w)); });
       GASES.o2back.forEach(function (q) { add(o2Back(q, w)); });
@@ -189,7 +212,7 @@
     return out;
   }
   function cellsAt(w) { var out = []; for (var i = 0; i < NCELL; i++) { var c = cellAt(i, w); out.push({ x: c.x, y: c.y, rot: c.rot, rx: RX, ry: RY }); } return out; }
-  global.GasFlow = { gasAt: gasAt, cellsAt: cellsAt, Y: Y, BLOOD: BLOOD, CYC: CYC };
+  global.GasFlow = { roam: roam, gasAt: gasAt, cellsAt: cellsAt, Y: Y, BLOOD: BLOOD, CYC: CYC };
 
   /* the section: the air, the wall of the alveolus, the fine layer between the two cells, the wall of the capillary, the flowing blood */
   function wallSvg(w, u) {

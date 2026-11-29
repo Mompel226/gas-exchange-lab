@@ -191,7 +191,14 @@
   /* the two surfaces side by side: same air, same blood; the thick wall is four times as thick, so a quarter as much oxygen crosses in the same time */
   var PAN = [{ x: 12, thick: 20, every: .72, go: .62, name: 'thin surface' }, { x: 332, thick: 80, every: 2.88, go: 2.5, name: 'thick surface' }];
   var PW = 296, PY0 = 62, PY1 = 500, PMID = 276;
-  var PAIR = (function () { var r = rng(23), o = []; for (var i = 0; i < 24; i++) o.push({ x: 12 + r() * (PW - 24), y: PY0 + 10 + r() * (PMID - 56 - PY0), f1: .5 + r() * .7, f2: .4 + r() * .8, a: r() * 6.3, b: r() * 6.3 }); return o; })();
+  /* the air of each panel, equally crowded: as many molecules for each bit of its height, in straight lines from edge to edge (w-gases.js, roam) */
+  PAN.forEach(function (P, n) {
+    var r = rng(23 + n), y0 = PMID - P.thick / 2;
+    P.box = { x0: 7, x1: PW - 7, y0: PY0 + 7, floorAt: function () { return y0 - 7; } };
+    P.air = [];
+    for (var i = Math.round((y0 - PY0) * .138); i > 0; i--) P.air.push({ x: 12 + r() * (PW - 24), y: PY0 + 8 + r() * (y0 - PY0 - 16), a: r() * 6.283 });
+  });
+  F.panels = PAN;      /* tools/motion-truth.mjs measures their air */
   function panelSvg(P, w, t0, u, ap) {
     var y0 = PMID - P.thick / 2, y1 = PMID + P.thick / 2, o = '', i;
     o += '<g transform="translate(' + P.x + ' 0)" opacity="' + op(ap) + '"><g clip-path="url(#' + u + 'pan)">';
@@ -205,13 +212,13 @@
     /* the blood below, moving on */
     function cellOf(c, when) { return { x: ((c * 142 + when * 26) % 426) - 62, y: (y1 + PY1) / 2 + (c % 2 ? 22 : -14) }; }
     for (i = 0; i < 3; i++) { var cc = cellOf(i, w); o += K.rbc(u, cc.x, cc.y, clamp((cc.x + 40) / 320), 6.8, 4.9, 6 * Math.sin(cc.x / 50 + i)); }
-    PAIR.forEach(function (q) { o += F.molSvg([q.x + 8 * Math.sin(w * q.f1 + q.a), q.y + 6 * Math.sin(w * q.f2 + q.b), 1], 'o2', u, 1); });
+    P.air.forEach(function (q) { var v = F.roam(q, w, P.box); o += F.molSvg([v[0], v[1], 1], 'o2', u, 1); });
     /* oxygen crossing, one molecule after another; in the blood each joins the nearest red blood cell and travels on it */
     var first = Math.max(0, Math.floor((w - t0) / P.every) - Math.ceil(15 / P.every));
     for (i = first; ; i++) {
       var s0 = t0 + i * P.every; if (s0 > w) break;
       var age = w - s0, x = 34 + (i * 97) % (PW - 80), yy;
-      if (age < P.go) { var k = age / P.go; yy = lerp(y0 - 14, y1 + 16, k); o += F.molSvg([x + 3 * Math.sin(k * 9 + i), yy, Math.min(1, k * 5)], 'o2', u, 1); continue; }
+      if (age < P.go) { var k = age / P.go; yy = lerp(y0 - 14, y1 + 16, k); o += F.molSvg([x, yy, Math.min(1, k * 5)], 'o2', u, 1); continue; }
       var land = s0 + P.go + .55, join = 0, far = 1e9;
       for (var j = 0; j < 3; j++) { var dd = Math.abs(cellOf(j, land).x - x - 8); if (dd < far) { far = dd; join = j; } }
       var now = cellOf(join, w), then = cellOf(join, land), th = i * 2.4, tx = now.x + 30 * Math.cos(th), ty = now.y + 21 * Math.sin(th);
@@ -300,32 +307,16 @@
   var FA_EV = [['in', .2, 3.2, 12], ['dif', 1.8, 4.5, 1, 1], ['dif', 4.8, 9.2, 8, 7], ['out', 9.6, 11.2, 8, 4], ['dif', 9.6, 13.4, 2, 2], ['in', 11.4, 13.4, 13],
                ['dif', 14.5, 20.6, 10, 8], ['out', 21.2, 22.3, 6, 7], ['dif', 21.4, 26.6, 2, 2], ['in', 22.3, 23.7, 13], ['out', 23.9, 24.9, 6, 3], ['in', 24.9, 26.3, 12]];
   var FA_O = 30, FA_C = 24, MOVE = 1.1;       /* full gauges; how long one molecule takes to travel */
-  /* every molecule's life: when and how it came, when and how it left */
-  var DOTS = (function () {
-    var r = rng(61), all = [], acts = [], i;
-    function born(kind, t0, how) {
-      var rho = Math.sqrt(.03 + r() * .84), a = r() * 6.283;
-      var d = { kind: kind, t0: t0, how0: how, t1: 1e9, how1: null, rx: rho * Math.cos(a), ry: rho * Math.sin(a), f1: .6 + r() * .6, f2: .5 + r() * .7, p1: r() * 6.3, p2: r() * 6.3,
-        side: (r() - .5) * 44, ca: CAP_A0 - .4 + r() * (CAP_A1 - CAP_A0 + .8) };
-      all.push(d); return d;
-    }
-    for (i = 0; i < 18; i++) born('o2', -9, 'here');
-    for (i = 0; i < 3; i++) born('co2', -9, 'here');
-    function spread(e, n, f) { for (var j = 0; j < n; j++) f(e[1] + (e[2] - e[1] - MOVE * .8) * (j + .5) / n); }
+  /* what each molecule does, in order: one oxygen comes in or leaves, one carbon dioxide comes from the blood or leaves */
+  var ACTS = (function () {
+    var acts = [];
+    function spread(e, n, a, k) { for (var j = 0; j < n; j++) acts.push({ t: e[1] + (e[2] - e[1] - MOVE * .8) * (j + .5) / n, a: a, k: k }); }
     FA_EV.forEach(function (e) {
-      if (e[0] === 'in') spread(e, e[3], function (t) { acts.push({ t: t, a: 'in', k: 'o2' }); });
-      if (e[0] === 'out') { spread(e, e[3], function (t) { acts.push({ t: t, a: 'out', k: 'o2' }); }); spread(e, e[4], function (t) { acts.push({ t: t, a: 'out', k: 'co2' }); }); }
-      if (e[0] === 'dif') { spread(e, e[3], function (t) { acts.push({ t: t, a: 'dif', k: 'o2' }); }); spread(e, e[4], function (t) { acts.push({ t: t, a: 'in2', k: 'co2' }); }); }
+      if (e[0] === 'in') spread(e, e[3], 'in', 'o2');
+      if (e[0] === 'out') { spread(e, e[3], 'out', 'o2'); spread(e, e[4], 'out', 'co2'); }
+      if (e[0] === 'dif') { spread(e, e[3], 'dif', 'o2'); spread(e, e[4], 'come', 'co2'); }
     });
-    acts.sort(function (x, y) { return x.t - y.t; });
-    acts.forEach(function (x) {
-      if (x.a === 'in') { born('o2', x.t, 'in'); return; }
-      if (x.a === 'in2') { born('co2', x.t, 'dif'); return; }
-      /* one molecule that has already arrived leaves */
-      var can = all.filter(function (d) { return d.kind === x.k && d.t1 > 1e8 && d.t0 + MOVE <= x.t; });
-      if (can.length) { var d = can[Math.floor(r() * can.length)]; d.t1 = x.t; d.how1 = x.a; }
-    });
-    return all;
+    return acts.sort(function (x, y) { return x.t - y.t; });
   })();
   /* how full of breath the alveolus is, 0 to 1 */
   function fullness(t) {
@@ -334,13 +325,7 @@
     return v;
   }
   function radius(t) { return AR + 13 * fullness(t); }
-  function homeAt(q, t, w) { var r = radius(t) - 12; return [AC.x + q.rx * r + 5 * Math.sin(w * q.f1 + q.p1), AC.y + q.ry * r + 4 * Math.sin(w * q.f2 + q.p2)]; }
   function along(a, b, k) { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
-  /* through the bronchiole, side by side rather than in single file, by the neck of the alveolus, to the molecule's place */
-  function viaNeck(p, k, side) {
-    var n = [-.7, .71], a = [TUBE0[0] + n[0] * side, TUBE0[1] + n[1] * side], b = [NECK[0] + n[0] * side, NECK[1] + n[1] * side];
-    return k < .5 ? along(a, b, k * 2) : along(b, p, (k - .5) * 2);
-  }
   function capPoint(a, t) { var r = radius(t) + 25; return [AC.x + r * Math.cos(a), AC.y + r * Math.sin(a)]; }
   function bez(a, b, c, d, u) { var v = 1 - u; return [v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * c[0] + u * u * u * d[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * c[1] + u * u * u * d[1]]; }
   /* the capillary comes in from the left of the picture, runs round the alveolus and leaves on the right: never a closed tube */
@@ -357,23 +342,111 @@
     if (f < .8) return capPoint(lerp(CAP_A0, CAP_A1, (f - .2) / .6), t);
     return bez(g.P1, g.c2, g.c3, CAP_R, (f - .8) / .2);
   }
-  /* every molecule of the air at time t: [x, y, opacity, kind], and how many of each are in the alveolus */
-  function airAt(t, w) {
-    var out = [], nO = 0, nC = 0;
-    DOTS.forEach(function (d) {
-      if (t < d.t0 || t >= d.t1 + MOVE) return;
-      var p = homeAt(d, t, w), k, q, x, a, weight;
-      if (d.how0 === 'in' && t < d.t0 + MOVE) { k = ease((t - d.t0) / MOVE); q = viaNeck(p, k, d.side); x = q; a = Math.min(1, k * 4); weight = k; }
-      else if (d.how0 === 'dif' && t < d.t0 + MOVE) { k = ease((t - d.t0) / MOVE); x = along(capPoint(d.ca, t), p, k); a = Math.min(1, k * 3); weight = k; }
-      else if (d.how1 === 'out' && t >= d.t1) { k = ease((t - d.t1) / MOVE); x = viaNeck(p, 1 - k, d.side); a = k > .75 ? (1 - k) / .25 : 1; weight = 1 - k; }
-      else if (d.how1 === 'dif' && t >= d.t1) { k = ease((t - d.t1) / MOVE); x = along(p, capPoint(d.ca, t), k); a = 1 - k * k; weight = 1 - k; }
-      else { x = p; a = 1; weight = 1; }
-      out.push([x[0], x[1], a, d.kind]);
-      if (d.kind === 'o2') nO += weight; else nC += weight;
-    });
-    return { dots: out, o: nO, c: nC };
+  /* THE AIR (Daniel, 29 Nov 2026: no molecule turns where there is nothing to hit, and none quivers on one spot). A molecule goes in a straight line
+     at one speed until it meets the wall of the alveolus; there it bounces, or it is the one that diffuses: it goes straight on, across the two walls,
+     into the capillary. Only the air that flows in the bronchiole carries a molecule along a curve. The wall is the circle of radius 1 (px: room),
+     which grows and shrinks with the breath. t = the film's moment, which says what happens; w = the world's, which never stands still, and moves
+     the molecules. Each film keeps its own air; a step back starts it again and goes through what has happened.
+     A molecule: k its kind, g the straight pieces of its path [from which moment, x, y, vx, vy, until when], seed its own random numbers. */
+  var GO = 44 / 144, IN = [.7105, .7037], BLOODR = 1.23;
+  function room(t) { return radius(t) - 7; }
+  function leaves(x, y, vx, vy, R) {        /* how long from this place to the circle of radius R, going that way */
+    var a = vx * vx + vy * vy, b = x * vx + y * vy, c = x * x + y * y - R * R;
+    return (-b + Math.sqrt(Math.max(0, b * b - a * c))) / a;
   }
-  global.GasFlow.ventAt = function (t) { var A = airAt(t, t); return { o: A.o, c: A.c }; };
+  function turned(v, by) { var c = Math.cos(by), s = Math.sin(by); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; }
+  function atMouth(x, y) { var a = Math.atan2(y, x) - Math.atan2(NECK[1] - AC.y, NECK[0] - AC.x); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .34; }
+  function piece(w, x, y, v) { var s = leaves(x, y, v[0], v[1], 1); return [w, x, y, v[0], v[1], w + s]; }
+  function endOf(g) { var s = g[5] - g[0]; return [g[1] + g[3] * s, g[2] + g[4] * s]; }
+  /* the next straight piece, from where the last one meets the wall: the wall sends it back at about the angle it came, never out of the mouth */
+  function bounce(d) {
+    var g = d.g[d.g.length - 1], p = endOf(g), m = Math.sqrt(p[0] * p[0] + p[1] * p[1]), n = [-p[0] / m, -p[1] / m], dot = g[3] * n[0] + g[4] * n[1];
+    var back = [g[3] - 2 * dot * n[0], g[4] - 2 * dot * n[1]], to = piece(g[5], p[0], p[1], [n[0] * GO, n[1] * GO]);
+    for (var i = 0; i < 30; i++) {
+      var v = turned(back, (d.seed() - .5) * (.7 + i * .1)), q = piece(g[5], p[0], p[1], v), e = endOf(q);
+      if (v[0] * n[0] + v[1] * n[1] > .3 * GO && !atMouth(e[0], e[1])) { to = q; break; }
+    }
+    d.g.push(to);
+  }
+  function pieceAt(d, w) { while (d.g[d.g.length - 1][5] < w) bounce(d); for (var i = d.g.length - 1; i > 0 && d.g[i][0] > w; i--); return i; }
+  function whereIn(d, w) { var g = d.g[pieceAt(d, w)], s = w - g[0]; return [g[1] + g[3] * s, g[2] + g[4] * s]; }
+  function makeAir() {
+    var all, r, next, lastT, lastW;
+    function born(k, w) { var d = { k: k, w0: w, seed: rng(100 + Math.floor(r() * 1e6)), g: null, how: '', out: '' }; all.push(d); return d; }
+    function heading(x, y) { for (var v, e, i = 0; i < 40; i++) { v = turned([GO, 0], r() * 6.283); e = endOf(piece(0, x, y, v)); if (!atMouth(e[0], e[1])) break; } return v; }
+    function start(x0) {
+      all = []; r = rng(61); next = 0;
+      for (var i = 0; i < 21; i++) { var rho = Math.sqrt(.03 + r() * .84), a = r() * 6.283, x = rho * Math.cos(a), y = rho * Math.sin(a), d = born(i < 18 ? 'o2' : 'co2', x0 - 9); d.g = [piece(x0, x, y, heading(x, y))]; }
+    }
+    function act(A, w, t) {
+      var d, U = room(t), x, y, i, v, n, best = null, when = 1e9;
+      if (A.a === 'in') {          /* fresh air: along the bronchiole and through its mouth, then on in a straight line */
+        d = born('o2', w); d.how = 'in'; d.side = (r() - .5) * 44;
+        d.b = [NECK[0] - IN[1] * d.side, NECK[1] + IN[0] * d.side]; d.c = [d.b[0] + IN[0] * 64, d.b[1] + IN[1] * 64];
+        do { i = Math.sqrt(r()) * .86; v = r() * 6.283; x = i * Math.cos(v); y = i * Math.sin(v); } while ((AC.x + x * U - d.c[0]) * IN[0] + (AC.y + y * U - d.c[1]) * IN[1] < 10);
+        do { v = turned([IN[0] * GO, IN[1] * GO], (r() - .5) * 4); n = endOf(piece(0, x, y, v)); } while (atMouth(n[0], n[1]));
+        d.g = [piece(w + MOVE, x, y, v)];
+        return;
+      }
+      if (A.a === 'come') {        /* carbon dioxide, straight from the capillary across the two walls */
+        d = born('co2', w); d.how = 'come';
+        do { i = CAP_A0 + r() * (CAP_A1 - CAP_A0); x = BLOODR * Math.cos(i); y = BLOODR * Math.sin(i); v = turned([-Math.cos(i) * GO, -Math.sin(i) * GO], (r() - .5) * 1.1); n = endOf(piece(0, x, y, v)); } while (atMouth(n[0], n[1]));
+        d.g = [piece(w, x, y, v)];
+        return;
+      }
+      all.forEach(function (q) {
+        if (q.k !== A.k || q.out || w < q.w0 + MOVE) return;
+        var s, m, e;
+        if (A.a === 'out') { e = whereIn(q, w); s = Math.sqrt(Math.pow(AC.x + e[0] * U - NECK[0], 2) + Math.pow(AC.y + e[1] * U - NECK[1], 2)); m = 0; }
+        else {                     /* it diffuses into the blood: the one that meets the wall beside the capillary first */
+          for (m = pieceAt(q, w), s = 1e9; m < 400; m++) { if (m >= q.g.length) bounce(q); e = endOf(q.g[m]); e = Math.atan2(e[1], e[0]); if (e > CAP_A1 && e < CAP_A0) { s = q.g[m][5]; break; } }
+        }
+        if (s < when) { when = s; best = q; q.m = m; }
+      });
+      if (!best) return;
+      best.out = A.a; best.w1 = w;
+      if (A.a === 'out') {
+        x = whereIn(best, w); v = best.g[pieceAt(best, w)]; best.p = [AC.x + x[0] * U, AC.y + x[1] * U]; best.q = [best.p[0] + v[3] * U * .4, best.p[1] + v[4] * U * .4]; best.side = (r() - .5) * 44;
+      } else { best.g.length = best.m + 1; v = best.g[best.m]; best.end = v[0] + leaves(v[1], v[2], v[3], v[4], BLOODR); }
+    }
+    /* one molecule at the world's moment w: [x, y, opacity], and how much of it counts as air of the alveolus */
+    function show(d, t, w) {
+      var U = room(t), k, p, s, g;
+      if (d.out === 'out') {
+        s = (w - d.w1) / MOVE; if (s >= 1) return null;
+        var b = [NECK[0] - IN[1] * d.side, NECK[1] + IN[0] * d.side], a = [TUBE0[0] - IN[1] * d.side, TUBE0[1] + IN[0] * d.side];
+        k = s * s * .8 + s * .2;
+        p = k < .5 ? bez(d.p, d.q, [b[0] + IN[0] * 60, b[1] + IN[1] * 60], b, k * 2) : along(b, a, (k - .5) * 2);
+        return [p[0], p[1], k > .8 ? (1 - k) / .2 : 1, 1 - ease(s)];
+      }
+      if (d.out === 'dif') {
+        if (w >= d.end) return null;
+        g = w < d.g[d.g.length - 1][5] ? d.g[pieceAt(d, w)] : d.g[d.g.length - 1]; s = w - g[0];
+        k = clamp((w - d.g[d.g.length - 1][5]) / (d.end - d.g[d.g.length - 1][5]));
+        return [AC.x + (g[1] + g[3] * s) * U, AC.y + (g[2] + g[4] * s) * U, 1 - k * k, 1 - ease(clamp((w - d.w1) / MOVE))];
+      }
+      s = clamp((w - d.w0) / MOVE);
+      if (d.how === 'in' && s < 1) {
+        var e = [AC.x + d.g[0][1] * U, AC.y + d.g[0][2] * U], a0 = [TUBE0[0] - IN[1] * d.side, TUBE0[1] + IN[0] * d.side];
+        k = .86 * (1 - (1 - s) * (1 - s)) + .14 * s;
+        p = k < .55 ? along(a0, d.b, k / .55) : bez(d.b, d.c, [e[0] - d.g[0][3] / GO * 44, e[1] - d.g[0][4] / GO * 44], e, (k - .55) / .45);
+        return [p[0], p[1], Math.min(1, k * 4), ease(clamp((w - d.w0) / MOVE))];
+      }
+      p = whereIn(d, w);
+      return [AC.x + p[0] * U, AC.y + p[1] * U, d.how === 'come' ? Math.min(1, (w - d.w0) / .3) : 1, d.how ? ease(s) : 1];
+    }
+    /* every molecule at the film's moment t and the world's w: [x, y, opacity, kind], and how many of each gas are in the alveolus */
+    return function (t, w) {
+      var out = [], nO = 0, nC = 0;
+      if (!all || t < lastT || w < lastW) start(w - t);
+      lastT = t; lastW = w;
+      for (; next < ACTS.length && ACTS[next].t <= t; next++) act(ACTS[next], ACTS[next].t + w - t, ACTS[next].t);
+      all.forEach(function (d) { var p = show(d, t, w); if (!p) return; out.push([p[0], p[1], p[2], d.k]); if (d.k === 'o2') nO += p[3]; else nC += p[3]; });
+      return { dots: out, o: nO, c: nC };
+    };
+  }
+  global.GasFlow.makeAir = makeAir;
+  global.GasFlow.ventAt = function (t) { var A = makeAir()(t, t); return { o: A.o, c: A.c }; };
   function freshair(spec) {
     var u = 'fa' + (++UID) + '-', title = spec.title || FA_TITLE;
     var S = K.shell(spec, 'fa', title, 'A bronchiole opening into one alveolus with a capillary round it. Fresh air comes in and used air goes out, and two gauges show the oxygen and carbon dioxide in the alveolus.', []);
@@ -382,7 +455,7 @@
     var gO = S.read.querySelector('.fa__gf--o'), gC = S.read.querySelector('.fa__gf--c');
     var T = stage(S, 'fa', u);
     var showKey = keyOf(S, u, ['o2', 'co2', 'rbc']);
-    var TL = K.timeline(FA_M, null, FA_MOTION, title), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; };
+    var TL = K.timeline(FA_M, null, FA_MOTION, title), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; }, airAt = makeAir();
     function labelsAt(t) {
       var r = radius(t), it = [];
       it.push({ id: 'br', text: 'bronchiole', x: 118, y: 62, side: 'L' });
