@@ -698,6 +698,16 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .rpv__skb{stroke:var(--rpv-acc);stroke-width:2.2}
 .rpv__t b{font-size:14.5px}
 .rpv__t i{font-style:normal;font-size:12.5px;color:var(--rpv-sub)}
+/* a phone or an upright tablet: the column is as tall as the five parts and scrolls with the page (the rule of the other
+   working pictures), so no part is cut and no word meets the line between two parts (29 Nov 2026) */
+@media (max-width:1000px){
+  .stage:has(> .platecol[data-kind="reportview"]){grid-template-rows:max-content minmax(0,1fr)}   /* Safari: a phone on its side */
+  .platecol[data-kind="reportview"]{position:relative;height:auto;box-shadow:none}
+  .platecol[data-kind="reportview"] > .viewhost{flex:none}
+  .platecol[data-kind="reportview"] .rpv{height:auto}
+  .platecol[data-kind="reportview"] .rpv__page{flex:none;max-height:none;padding:4px 14px}
+  .platecol[data-kind="reportview"] .rpv__b{flex:none;padding:9px 6px}
+}
 
 /* the lining of the trachea (js/w-lining.js) */
 .lg__air{fill:var(--fp-lair)}
