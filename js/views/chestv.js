@@ -20,18 +20,25 @@
   function namer(stage, topGap, botGap) {
     var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'c3v__svg'); svg.setAttribute('aria-hidden', 'true');
     stage.appendChild(svg);
+    /* the true width of a line of words, in the letters the page draws: an estimate let a word run past the picture's edge, where it is cut */
+    var pen = document.createElement('canvas').getContext('2d'), face = '';
+    function wide(f) {
+      if (!face) face = getComputedStyle(svg).getPropertyValue('--sans').trim() || 'Inter, system-ui, sans-serif';
+      pen.font = '500 ' + f + 'px ' + face;
+      return function (t) { return pen.measureText(t).width; };
+    }
     return function draw(A, list) {
       if (!A) { svg.innerHTML = ''; return; }
       var s = A.size(), W = s[0], H = s[1]; if (!W) return;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-      var f = W < 420 ? 12.5 : 13.5, band = Math.max(86, W * .2);
+      var f = W < 420 ? 12.5 : 13.5, band = Math.max(94, W * .2);      /* 94: room for "upwards and" beside the line */
       var items = list.map(function (q) {
         var p = q.at || A.project(q.g, q.i, false);
         return { id: q.id, text: q.text, x: p.x, y: p.y, side: q.side || (p.x < W / 2 ? 'L' : 'R') };
       });
-      var o = { left: band, right: W - band, font: f, top: topGap || 26, bottom: H - (botGap || 8), gap: 5 };
-      svg.innerHTML = global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'L'; }), width: band - 14 })) +
-        global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'R'; }), width: band - 14 }));
+      var o = { left: band, right: W - band, font: f, top: topGap || 26, bottom: H - (botGap || 8), gap: 5, width: band - 15, measure: wide(f) };
+      svg.innerHTML = global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'L'; }) })) +
+        global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'R'; }) }));
     };
   }
 

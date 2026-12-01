@@ -295,12 +295,12 @@
   /* ---------- labels in two margins, leaders ruled level ----------
      opts: { items: [{ id, text, x, y, side: 'L'|'R', alts?, off?, opt? }], left: x of the left margin's inner edge,
              right: x of the right margin's inner edge, font, top, bottom, gap }
-     returns the SVG markup. Text wraps to `width` units. */
+     returns the SVG markup. Text wraps to `width` units: estimated from the number of letters, or measured by `measure(text)`. */
   function labels(o) {
     var font = o.font || 16, lh = font * 1.18, gap = o.gap == null ? 5 : o.gap, out = '';
     function wrap(t, w) {
       var words = String(t).split(' '), lines = [], cur = '';
-      words.forEach(function (wd) { var tr = cur ? cur + ' ' + wd : wd; if (tr.length * font * .52 > w && cur) { lines.push(cur); cur = wd; } else cur = tr; });
+      words.forEach(function (wd) { var tr = cur ? cur + ' ' + wd : wd; if ((o.measure ? o.measure(tr) : tr.length * font * .52) > w && cur) { lines.push(cur); cur = wd; } else cur = tr; });
       if (cur) lines.push(cur);
       return lines;
     }
