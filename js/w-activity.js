@@ -6,7 +6,7 @@
    brain, leading to an increased rate and greater depth of breathing.
 
    THE FENCE (Daniel, 21 Nov 2026). This is biology, never his breathing-rate practical: nothing here is counted, measured, tabled or
-   graphed, no exercise is named, and the two gauges have no numbers.
+   graphed, no exercise is named, and nothing has numbers.
    SOURCES: 0610 2026–28 11.1.5, 11.1.10; schemes 0610/42/M/J/19 Q2(d), 0610/43/M/J/25 Q2(c)(ii), 0610/43/M/J/16 Q1(c)(iii),
    0610/42/O/N/24 Q2(c). The reports: not "a decrease in oxygen" (March 2020, March 2024).
    ============================================================ */
@@ -98,10 +98,12 @@
     var cr = document.createElementNS(NSV, 'rect');
     var gLab = document.createElementNS(NSV, 'g'); svg.appendChild(gLab);
     var read = h('div', 'ac__gauges',
-      '<span class="ac__g"><b>Rate of breathing</b><i class="ac__bar"><u data-g="r"></u></i></span>' +
-      '<span class="ac__g"><b>Depth of breathing</b><i class="ac__bar"><u data-g="d"></u></i></span>');
+      ['r', 'd'].map(function (k) {
+        return '<span class="ac__g"><svg class="ac__arr" viewBox="0 0 26 40" aria-hidden="true"><path d="M13 1.5 25 16h-6.5v22.5h-11V16H1Z"/></svg><span><b>' +
+          (k === 'r' ? 'Rate' : 'Depth') + ' of breathing</b><em data-w="' + k + '">at rest</em></span></span>';
+      }).join(''));
     S.fig.appendChild(read);
-    var gR = read.querySelector('[data-g="r"]'), gD = read.querySelector('[data-g="d"]');
+    var words = read.querySelectorAll('[data-w]');
     var keyEl = h('div', 'gk', '<span class="gk__i"><svg viewBox="-5 -5 10 10" aria-hidden="true"><circle r="4" fill="' + CO2_INK + '"/></svg>carbon dioxide</span>' +
       '<span class="gk__i"><svg viewBox="-5 -5 10 10" aria-hidden="true"><circle r="4" fill="' + IMP_INK + '"/></svg>impulses</span>');
     S.fig.appendChild(keyEl);
@@ -145,9 +147,9 @@
       live.innerHTML = o;
       /* the key names a thing only while the picture shows it; its row keeps its height */
       keyC.style.visibility = t >= 2.2 && t < 15 ? 'visible' : 'hidden'; keyI.style.visibility = t >= 13.4 ? 'visible' : 'hidden';
-      /* the two gauges follow the same moment as the lungs: no numbers, only more */
-      var g = ease(seg(t, 18.2, 19.6)), w = lerp(26, 92, g);
-      gR.style.width = n1(w) + '%'; gD.style.width = n1(lerp(30, 90, g)) + '%';
+      /* the arrows up and the words follow the same moment as the lungs: no numbers, only an increase (Daniel, 1 Dec 2026: pupils read up and down) */
+      var up = t > 18.25 && t < 19.6; if (read.getAttribute('data-up') !== (up ? '1' : '')) read.setAttribute('data-up', up ? '1' : '');
+      Array.prototype.forEach.call(words, function (e) { var s = t <= 18.25 ? 'at rest' : up ? 'increases' : 'greater'; if (e.textContent !== s) e.textContent = s; });
       var items = L.stillItems(still, itemsAt, itemsAt(tt), tt, memo, narrow + '|' + (lay ? lay.f : 0));
       gLab.innerHTML = K.names(lay, items, narrow, key, null, 14);
     }

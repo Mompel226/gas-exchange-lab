@@ -492,7 +492,7 @@ export async function createChest(host, opts) {
     cut(on, at) { cutOn = !!on; if (at != null) { cutAt = at; placeCut(); } kick(); },
     hideNear(k) { if (NEAR.value !== k) { NEAR.value = k; kick(); } },
     /* the window in the external muscles (WINDOW); 99 for none */
-    window(deg) { if (WIN.value !== deg) { WIN.value = deg; kick(); } },
+    window(deg) { if (deg === undefined) return WIN.value; if (WIN.value !== deg) { WIN.value = deg; kick(); } return deg; },
     /* the diaphragm's own cut (null: the same as the others') */
     cutDome(at) { domeAt = at; if (at != null) clipDome.constant = at; kick(); },
     /* a fibre to follow (the head's `fibres`, measured on the model): its points now, and its length as a share of its length at rest */

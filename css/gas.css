@@ -325,6 +325,7 @@ p,li,dd,figcaption{text-wrap:pretty}
 .hs__stage:has(> img[src*="ic-layers"]){background:#111922}
 /* on Practise a station's picture keeps its parts but not their names, which would answer the questions (the Cells Lab's rule, 25 Oct 2026) */
 html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
+html[data-lab-tab="do"] #viewHost .c3o--off{display:none}      /* a name too: it would answer a question */
 /* a heading over a picture (two photographs side by side) */
 .cellv__head{fill:var(--col-ink);font-family:var(--font);font-weight:700;paint-order:stroke;stroke:var(--col-bg);stroke-width:3px;stroke-linejoin:round}
 
@@ -421,24 +422,53 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .br__svg .lb__pinn,.c3v__svg .lb__pinn{fill:var(--c3-ink)}
 .br__fig .pinkey{color:var(--c3-ink);background:var(--c3-bg);margin:0;padding:6px 12px 8px}
 /* the gauges under the picture: what the eye must compare while the chest moves */
-.c3g{position:relative;z-index:2;display:grid;gap:5px;padding:8px 12px 10px;background:var(--c3-bg);border-top:1px solid rgba(255,255,255,.08);color:var(--c3-ink);font-size:13px}
-.c3g__row{display:grid;grid-template-columns:minmax(0,10.8em) minmax(60px,1fr) minmax(0,16.4em);align-items:center;gap:9px}
-.c3g__n{color:var(--c3-soft)}
-.c3g__w{font-weight:600}
-.c3g__bar{position:relative;display:block;height:9px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
-.c3g__fill{position:absolute;left:0;top:0;bottom:0;background:var(--c3-air);border-radius:5px}
-.c3g__fill--p{background:var(--c3-low);border-radius:0}
-.c3g[data-p="high"] .c3g__fill--p{background:var(--c3-high)}
-.c3g__zero{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#fff;opacity:.85;z-index:1}
-.c3g__air{display:flex;align-items:center;gap:7px;height:12px}
-.c3g__air i{display:block;width:0;height:0;border:6px solid transparent;border-left:0;opacity:.18;border-right:9px solid var(--c3-air)}
-/* no air moves: three still dashes, never arrows */
-.c3g__air[data-air=""] i{width:10px;height:2px;border:0;background:var(--c3-soft);opacity:.7}
-.c3g__air[data-air="in"] i{opacity:1;transform:rotate(-90deg)}
-.c3g__air[data-air="out"] i{opacity:1;transform:rotate(90deg);border-right-color:var(--c3-high)}
-.br__wrap{display:grid;gap:12px}
+.c3g{--up:#FF8A7A;--dn:#6DBDFF;container-type:inline-size;position:relative;z-index:2;display:flex;align-items:stretch;justify-content:space-evenly;gap:6px;padding:6px 10px;background:var(--c3-bg);border-top:1px solid rgba(255,255,255,.08);color:var(--c3-ink);font-size:13px;line-height:1.16}
+.c3g__cell{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:7px;min-height:78px}
+/* the volume: a small chest whose space grows and shrinks; nothing else is ever drawn as a space or a level */
+.c3g__chest{flex:none;width:68px;height:77px;margin-right:4px}
+.c3g__space{fill:#A9D8F2;stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+.c3g__floor{fill:none;stroke:#D8493E;stroke-width:4;stroke-linecap:round}
+.c3g__rest,.c3g__resth{fill:none;stroke:#FFC95C;stroke-width:1.4;stroke-dasharray:3.4 2.6}
+.c3g__resth{stroke:#123049;stroke-width:2.6;stroke-dasharray:none;stroke-opacity:.55}
+.c3g__a{flex:none;width:34px;height:54px;display:flex;align-items:center;justify-content:center}
+.c3g__arr{width:34px;height:52px;overflow:visible;opacity:0;transform:scale(var(--k,0))}
+.c3g__arr path{fill:#E5483F;stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+.c3g__cell[data-d="up"] .c3g__arr{opacity:1}
+.c3g__cell[data-d="down"] .c3g__arr{opacity:1;transform:rotate(180deg) scale(var(--k,0))}
+.c3g__cell[data-d="down"] .c3g__arr path{fill:#2C83DB}
+.c3g__t{display:flex;flex-direction:column;min-width:0}
+.c3g__cell[data-c="v"] .c3g__t{width:88px}
+.c3g__cell[data-c="p"] .c3g__t{width:122px}
+.c3g__cell[data-c="a"] .c3g__t{width:88px}
+.c3g__n{font-weight:700}
+.c3g__of{font-size:11px;color:var(--c3-soft)}
+.c3g__w{font-weight:700;font-size:15px;white-space:nowrap}
+.c3g__w:empty,.c3g__s:empty{display:none}
+.c3g__cell[data-d="up"] .c3g__w{color:var(--up)}
+.c3g__cell[data-d="down"] .c3g__w{color:var(--dn)}
+.c3g__s{font-size:11.5px;color:var(--c3-soft)}
+.c3g__cell:not([data-d=""]) .c3g__s{color:var(--c3-ink)}
+/* each change is the cause of the next: volume, then pressure, then air */
+.c3g__so{flex:none;align-self:center;width:12px;height:24px;background:rgba(255,255,255,.22);clip-path:polygon(0 0,36% 0,100% 50%,36% 100%,0 100%,64% 50%)}
+.c3g__so[data-on="1"]{background:#FFD98A}
+/* the air: a pair of lungs, and an arrow down the trachea into them, or up and out of them */
+.c3g__air{position:relative;flex:none;width:50px;height:76px}
+.c3g__lungs{position:absolute;left:0;bottom:0;width:50px;height:58px}
+.c3g__lb{fill:none;stroke:#C9D6E1;stroke-width:3;stroke-linecap:round}
+.c3g__ll{fill:#C98F92;fill-opacity:.5;stroke:#E3B4B4;stroke-width:1.4}
+.c3g__air .c3g__a{position:absolute;left:0;top:0;width:50px;height:46px}
+.c3g__air .c3g__arr{width:28px;height:44px}
+.c3g__cell[data-air="in"] .c3g__arr path{fill:#1F93C9}
+.c3g__cell[data-air="out"] .c3g__arr path{fill:#D97B2B}
+.c3g__cell[data-air="in"] .c3g__w{color:var(--c3-air)}
+.c3g__cell[data-air="out"] .c3g__w{color:var(--c3-high)}
+@container (max-width:540px){.c3g__cell{gap:5px}.c3g__chest{width:62px;height:70px;margin-right:0}.c3g__a{width:25px}.c3g__arr{width:25px;height:40px}.c3g__air,.c3g__air .c3g__a{width:38px}.c3g__air .c3g__arr{width:24px;height:38px}.c3g__lungs{width:38px;height:46px;bottom:6px}.c3g__w{font-size:13px}.c3g__s{font-size:11px}.c3g__so{width:9px;height:20px}
+  .c3g__cell[data-c="v"] .c3g__t{width:68px}.c3g__cell[data-c="p"] .c3g__t{width:70px}.c3g__cell[data-c="a"] .c3g__t{width:70px}}
+@container (max-width:420px){.c3g{gap:3px;padding-left:6px;padding-right:2px}.c3g__of{display:none}.c3g__cell{gap:4px}.c3g__chest{width:45px;height:51px}.c3g__a{width:20px}.c3g__arr{width:20px;height:32px}.c3g__air,.c3g__air .c3g__a{width:30px}.c3g__air .c3g__arr{width:20px;height:34px}.c3g__lungs{width:30px;height:38px;bottom:8px}.c3g__w{font-size:12.5px}.c3g__so{width:8px}
+  .c3g__cell[data-c="v"] .c3g__t{width:60px}.c3g__cell[data-c="p"] .c3g__t{width:64px}.c3g__cell[data-c="a"] .c3g__t{width:63px}}
+@container (max-width:345px){.c3g__cell{flex:1 1 0;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:3px}.c3g__cell .c3g__t.c3g__t{width:100%;text-align:center;min-height:54px}.c3g__so{align-self:flex-start;margin-top:22px}.c3g__a,.c3g__air{height:54px}.c3g__chest{height:54px;width:42px}.c3g__cell[data-c="v"]{gap:2px}.c3g__cell[data-c="v"] .c3g__a,.c3g__cell[data-c="p"] .c3g__a{width:17px}.c3g__cell[data-c="v"] .c3g__arr,.c3g__cell[data-c="p"] .c3g__arr{width:17px;height:28px}.c3g__t{margin-top:2px}}
+@container (max-width:225px){.c3g{gap:2px;padding-left:4px;padding-right:4px}.c3g__so{width:6px;height:16px}.c3g__chest.c3g__chest{width:36px}.c3g__cell[data-c="v"] .c3g__a.c3g__a{width:14px}.c3g__cell[data-c="v"] .c3g__arr.c3g__arr{width:14px;height:24px}.c3g__w{font-size:11px}.c3g__n{font-size:12px}.c3g__s{font-size:10px}}
 .br--side{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-@container (max-width:440px){.c3g__row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.c3g__row .c3g__bar,.c3g__row .c3g__air{grid-column:1 / -1;grid-row:2}}
 
 /* the chest as a station's own picture (js/views/chestv.js) */
 .c3v{container-type:inline-size;position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;background:radial-gradient(120% 90% at 50% 36%,var(--c3-bg2),var(--c3-bg) 72%);border-radius:14px;overflow:hidden}
@@ -468,18 +498,24 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .c3k[data-look="ribsIn"] .c3k__s--pale{background:repeating-linear-gradient(90deg,#E2C79B 0 2px,#CDAE7E 2px 3px)}
 .c3k[data-look="ribsIn"] .c3k__s--deep{background:repeating-linear-gradient(90deg,#F2A22E 0 2px,#BE7412 2px 3px)}
 /* breathing out, seen through the external muscles: either layer can be the one that is contracted */
-.c3k[data-look="ribs"] .c3k__s--pale,.c3k[data-look="whole"] .c3k__s--pale{background:linear-gradient(90deg,#C98B84 0 50%,#DDB27E 50% 100%)}
-.c3k[data-look="ribs"] .c3k__s--deep,.c3k[data-look="whole"] .c3k__s--deep{background:linear-gradient(90deg,#C8362B 0 50%,#F2A22E 50% 100%)}
+.c3k[data-look="ribs"] .c3k__s--pale{background:repeating-linear-gradient(90deg,#C98B84 0 2px,#B4776F 2px 3px)}
+.c3k[data-look="both"] .c3k__s--pale,.c3k[data-look="whole"] .c3k__s--pale{background:linear-gradient(90deg,#C98B84 0 50%,#DDB27E 50% 100%)}
+.c3k[data-look="both"] .c3k__s--deep,.c3k[data-look="whole"] .c3k__s--deep{background:linear-gradient(90deg,#C8362B 0 50%,#F2A22E 50% 100%)}
 .c3o text{fill:var(--c3-ink);stroke:var(--c3-bg);stroke-width:3;paint-order:stroke;font:600 12px Inter,system-ui,sans-serif}
 .c3o path{fill:none;stroke:var(--c3-soft);stroke-width:1.6}
 .c3k__s--rest{background:transparent;border:1.5px solid rgba(255,255,255,.72)}
-.c3k[data-look="ribs"] .c3k__s--rest,.c3k[data-look="ribsIn"] .c3k__s--rest{height:0;border:0;border-top:2px dashed #fff;border-radius:0}
+.c3k[data-look="ribs"] .c3k__s--rest,.c3k[data-look="ribsIn"] .c3k__s--rest,.c3k[data-look="both"] .c3k__s--rest{height:0;border:0;border-top:2px dashed #fff;border-radius:0}
 .c3k__s--pull,.c3k__s--move{width:20px;height:11px;clip-path:polygon(0 30%,55% 30%,55% 0,100% 50%,55% 100%,55% 70%,0 70%);border-radius:0;background:#fff}
 .c3k__s--move{background:#6FD07A}
+.c3k__s--airin,.c3k__s--airout{width:20px;height:11px;clip-path:polygon(0 30%,55% 30%,55% 0,100% 50%,55% 100%,55% 70%,0 70%);border-radius:0;background:#1F93C9;transform:rotate(90deg)}
+.c3v--noair .c3k__i[data-k="airin"],.c3v--noair .c3k__i[data-k="airout"]{display:none}
+.c3k__s--airout{background:#D97B2B;transform:rotate(-90deg)}
 .c3k__s--air{width:9px;height:9px;border-radius:50%;background:#F2F5F7;border:1px solid #2B3A48}
 /* the pull of a muscle (white) and the movement it makes (green: blue and orange are the air's) */
 .c3a{stroke-linejoin:round;paint-order:stroke}
 .c3a--pull{fill:#fff;stroke:#1B0A08;stroke-width:3.4}
+.c3a--airin,.c3a--airout{fill:#1F93C9;stroke:#fff;stroke-width:2.2}
+.c3a--airout{fill:#D97B2B}
 .c3a--move{fill:#6FD07A;stroke:#071522;stroke-width:3}
 .c3r,.c3r__h{fill:none;stroke-linejoin:round}
 .c3r{stroke:#fff;stroke-width:2;stroke-dasharray:8 6}
@@ -500,7 +536,7 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 @container (max-width:560px){.c3m{grid-template-columns:repeat(3,minmax(0,1fr))}.c3m__f{display:none}.c3m__n{white-space:normal}}
 /* a short window: the rows under the picture close up, so that the picture keeps its room and nothing has to scroll */
 @media (min-width:1001px){.c3v__stage{min-height:180px}}
-@media (max-height:820px){.c3g{gap:2px;padding:4px 12px 5px}.c3k{padding:3px 10px}.c3m{padding:3px 12px}}
+@media (max-height:820px){.c3g{padding:3px 12px}.c3k{padding:3px 10px}.c3m{padding:3px 12px}}
 .c3v__views{position:absolute;z-index:3;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:var(--r-pill);background:rgba(10,18,26,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);white-space:nowrap}
 .c3v__views .c3v__b{padding:4px 11px;font-size:12.5px;border-color:transparent}
 .c3v__hint{flex:1 1 200px;max-width:250px;margin:0;align-self:center;text-align:left;font-size:12px;line-height:1.25;color:var(--c3-soft)}
@@ -545,14 +581,11 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 }
 @media (min-width:1240px){
   .c3v__ctl{flex-direction:row;align-items:stretch;background:var(--c3-bg);border-top:1px solid rgba(255,255,255,.08)}
-  .c3v__ctl .c3g{flex:1 1 auto;min-width:0;align-content:center;padding:5px 6px 5px 12px;border-top:0}
-  .c3v__ctl .c3g__row{gap:7px;grid-template-columns:minmax(0,10.8em) minmax(44px,1fr) minmax(0,15.8em)}
+  .c3v__ctl .c3g{flex:1 1 auto;min-width:0;padding:4px 4px 4px 12px;border-top:0}
   .c3v__ctl .c3v__bar{flex:none;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:5px;padding:5px 10px 5px 4px;border-top:0}
-  .c3v__ctl .c3v__b{padding:5px 12px;white-space:nowrap}
-}
-@media (min-width:1240px) and (max-width:1599px){
-  .c3v__ctl .c3g__of{display:none}
-  .c3v__ctl .c3g__row{grid-template-columns:4.6em minmax(44px,1fr) minmax(0,15.8em)}
+  .c3v__ctl .c3v__bar{width:143px}      /* its words change while a button is held: the chain beside it keeps its width */
+  .c3v__ctl .c3v__b{width:100%;padding:4px 6px;white-space:nowrap;line-height:1.15}
+  .c3v__ctl .c3v__b span{display:block}
 }
 .sysv__d3{position:absolute;inset:0}
 
@@ -622,10 +655,10 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .fa__move{fill:none;stroke:var(--fp-mark);stroke-width:9;stroke-linecap:round}
 .fa__svg marker path{fill:var(--fp-mark)}
 .fa__read{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.fa__g{display:flex;flex-direction:column;gap:3px;min-width:0}
-.fa__gn{font-size:13.5px;font-weight:600;color:var(--col-ink)}
-.fa__gb{display:block;height:10px;border-radius:5px;background:var(--edge);overflow:hidden}
-.fa__gf{display:block;height:100%;border-radius:5px;width:0}
+.fa__g{display:flex;align-items:center;gap:10px;min-width:0}
+.fa__gn{font-size:13.5px;font-weight:600;line-height:1.2;color:var(--col-ink)}
+.fa__gb{position:relative;flex:none;display:block;width:28px;height:54px;border-radius:5px;background:var(--edge);overflow:hidden}
+.fa__gf{position:absolute;left:0;right:0;bottom:0;height:0}
 .fa__gf--o{background:#E5483F}
 .fa__gf--c{background:#2F7FE0}
 .df__stream{fill:none;stroke:var(--fp-stream);stroke-width:2;stroke-linecap:round;opacity:.4}
@@ -732,18 +765,19 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .lg__wayh{fill:var(--fp-mark)}
 /* the two gauges of the activity film: more, with no numbers */
 .ac__gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:8px 2px 2px;font-size:13.5px;color:var(--col-ink)}
-.ac__g{display:flex;flex-direction:column;gap:3px}
+.ac__g{display:flex;align-items:center;gap:10px;min-width:0}
+.ac__g b,.ac__g em{display:block;font-style:normal;line-height:1.2}
 .ac__g b{font-weight:600}
-.ac__bar{display:block;height:9px;border-radius:5px;background:var(--edge);overflow:hidden}
-.ac__bar u{display:block;height:100%;border-radius:5px;background:#0B6A8C;text-decoration:none}
+.ac__gauges[data-up="1"] em{font-weight:700;color:#FF8A7A}
+.ac__arr{flex:none;width:22px;height:34px;opacity:0}
+.ac__arr path{fill:#E5483F;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+.ac__gauges[data-up="1"] .ac__arr{opacity:1}
 .ac__ring{fill:none;stroke:#FFD54F;stroke-width:5}
 .ac__bg{fill:none}
 /* the body stands on the same dark ground as the 3D chest, in the bright version too */
 .ac__fig{background:radial-gradient(120% 90% at 50% 34%,var(--c3-bg2),var(--c3-bg) 72%);border-radius:14px;overflow:hidden;padding-bottom:6px}
 .ac__fig .gk,.ac__fig .ac__gauges,.ac__fig .pinkey{color:var(--c3-ink)}
 .ac__fig .ac__gauges{margin:8px 12px 2px}
-.ac__fig .ac__bar{background:rgba(255,255,255,.14)}
-.ac__fig .ac__bar u{background:var(--c3-air)}
 .ac__svg .lb__txt{fill:var(--c3-ink);stroke:var(--c3-bg)}
 .ac__svg .lb__lead{stroke:var(--c3-line)}
 .ac__svg .lb__halo{stroke:var(--c3-bg)}

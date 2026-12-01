@@ -1,8 +1,8 @@
 /* ============================================================
    views/benches.js — the stations' pictures that are made to be used.
 
-     airsample   station 4: two equal volumes of air as counted dots; press a gas to compare it
-     limebench   station 5: the limewater bench, drawn as the T11 summary draws it: Breathe in draws air through the tube on the
+     airsample   station 5: two equal volumes of air as counted dots; press a gas to compare it
+     limebench   station 6: the limewater bench, drawn as the T11 summary draws it: Breathe in draws air through the tube on the
                  right, Breathe out pushes it through the tube on the left, and each turns cloudy according to the carbon dioxide
                  that has really passed through it
      reportview  station 8: your report as a page of five parts to press. Empty on purpose: no table, graph or words of the investigation.
@@ -13,7 +13,7 @@
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function still() { return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
-  /* ---------------------------------------------------------------- station 4 ------------------------------------- */
+  /* ---------------------------------------------------------------- station 5, inspired and expired air ------------------------------------- */
   function airsample(spec, ctx) {
     var G = global.GasDots;
     var root = h('div', 'asv');
@@ -71,7 +71,7 @@
   }
   Views.add('airsample', airsample);
 
-  /* ---------------------------------------------------------------- station 5 ------------------------------------- */
+  /* ---------------------------------------------------------------- station 6, limewater ------------------------------------- */
   /* The bench, drawn as the T11 summary draws it since 25 Nov 2026: the tube for expired air on the LEFT, the tube for inspired air
      on the RIGHT, no letters, each tube named by its air (why: the KEPT PRIVATE list at the head of the lab's master, which is never
      published). On breathing in, air is drawn in through the long tube on the right, bubbles up through that limewater, and on to the

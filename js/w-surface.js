@@ -450,8 +450,8 @@
   function freshair(spec) {
     var u = 'fa' + (++UID) + '-', title = spec.title || FA_TITLE;
     var S = K.shell(spec, 'fa', title, 'A bronchiole opening into one alveolus with a capillary round it. Fresh air comes in and used air goes out, and two gauges show the oxygen and carbon dioxide in the alveolus.', []);
-    S.read.innerHTML = '<div class="fa__g"><span class="fa__gn">oxygen in the alveolus</span><span class="fa__gb"><i class="fa__gf fa__gf--o"></i></span></div>' +
-      '<div class="fa__g"><span class="fa__gn">carbon dioxide in the alveolus</span><span class="fa__gb"><i class="fa__gf fa__gf--c"></i></span></div>';
+    S.read.innerHTML = '<div class="fa__g"><span class="fa__gb"><i class="fa__gf fa__gf--o"></i></span><span class="fa__gn">oxygen in the alveolus</span></div>' +      /* columns: more is higher, less is lower (Daniel, 1 Dec 2026) */
+      '<div class="fa__g"><span class="fa__gb"><i class="fa__gf fa__gf--c"></i></span><span class="fa__gn">carbon dioxide in the alveolus</span></div>';
     var gO = S.read.querySelector('.fa__gf--o'), gC = S.read.querySelector('.fa__gf--c');
     var T = stage(S, 'fa', u);
     var showKey = keyOf(S, u, ['o2', 'co2', 'rbc']);
@@ -493,7 +493,7 @@
       var wO = 4 + 18 * gradO, wC = 4 + 18 * gradC, ya = AC.y + r - 38, yb = AC.y + r + 34;
       if (on > 0) o += '<g opacity="' + op(on) + '">' + F.arrow(AC.x - 34, ya, yb, n1(wO), 'df__neto') + F.arrow(AC.x + 34, yb, ya, n1(wC), 'df__netc') + '</g>';
       T.art.innerHTML = '<defs><marker id="' + u + 'arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0B6A8C"/></marker></defs>' + o;
-      gO.style.width = n1(clamp(A.o / FA_O) * 100) + '%'; gC.style.width = n1(clamp(A.c / FA_C) * 100) + '%';
+      gO.style.height = n1(clamp(A.o / FA_O) * 100) + '%'; gC.style.height = n1(clamp(A.c / FA_C) * 100) + '%';
       showKey('o2', true); showKey('co2', true); showKey('rbc', true);
       names(T, itemsAt, tt, still);
     }

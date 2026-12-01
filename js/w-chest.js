@@ -39,41 +39,75 @@
       });
   }
 
+  /* a movement at a steady speed, with a short start and a short end: so the volume changes steadily, and the pressure, which follows its speed, stays
+     below (or above) atmospheric pressure for as long as the air moves */
+  function glide(k) { var p = .16, m = 1 / (1 - p); return k <= 0 ? 0 : k >= 1 ? 1 : k < p ? m * k * k / (2 * p) : k > 1 - p ? 1 - m * (1 - k) * (1 - k) / (2 * p) : m * (k - p / 2); }
   /* a value that moves through ramps [from, to, startValue, endValue], in order */
-  function ramp(R, t) {
+  function ramp(R, t, how) {
     var v = R[0][2];
     for (var i = 0; i < R.length; i++) {
       var r = R[i];
       if (t >= r[1]) v = r[3];
-      else if (t > r[0]) { v = lerp(r[2], r[3], ease(seg(t, r[0], r[1]))); break; }
+      else if (t > r[0]) { v = lerp(r[2], r[3], (how || ease)(seg(t, r[0], r[1]))); break; }
       else break;
     }
     return v;
   }
 
-  /* The three gauges under the picture: the volume of the thorax, the pressure inside it against the air outside, and the
-     air. The pressure is worked out from how fast the volume is changing, so it cannot disagree with the picture. */
+  /* The chain under the picture, drawn as Daniel's own diagram of ventilation draws it (the L3 worksheet, page 3; 1 Dec 2026: "they work with up and
+     down when increase and decrease, not bars moving to the right"): VOLUME, then PRESSURE, then AIR, each the cause of the next. Volume and pressure
+     each have a block arrow: red and up while the quantity increases, blue and down while it decreases. The VOLUME is a small chest whose SPACE grows and shrinks as the
+     chest's own volume does, like a syringe (Daniel, the same evening, of a column with a level: "volume decreases ... the space should then be smaller ... it
+     looks like there is more volume"): its floor, the diaphragm, goes down and flattens and its walls go out; the dashed line is the space at rest. No quantity is ever a
+     level in a box. The pressure is worked out from how fast the volume is changing, so it cannot disagree with the picture. */
+  var BLOCK = '<svg class="c3g__arr" viewBox="0 0 26 40" aria-hidden="true"><path d="M13 1.5 25 16h-6.5v22.5h-11V16H1Z"/></svg>';
+  var LUNGS = '<svg class="c3g__lungs" viewBox="0 0 48 56" aria-hidden="true"><path class="c3g__lb" d="M24 4v18M24 22c0 4-2 6-5 8M24 22c0 4 2 6 5 8"/>' +
+    '<path class="c3g__ll" d="M20 17c-5 1-11 8-14 17-2 7-3 13 0 15 3 2 8 1 12-2 2-2 2-5 2-9Z"/><path class="c3g__ll" d="M28 17c5 1 11 8 14 17 2 7 3 13 0 15-3 2-8 1-12-2-2-2-2-5-2-9Z"/></svg>';
+  /* the small chest: half the width of its walls, and the top of the dome, at volume v (1 a full breath in, 0 at rest, -.35 a hard breath out) */
+  function spaceAt(v) {
+    var x = n1(21 + 8 * v), k = n1(x * .74), c = n1(40 + 20 * v), foot = 66;      /* half the width at the foot and at the shoulders; how high the dome reaches */
+    var floor = 'C' + n1(-x * .7) + ' ' + c + ' ' + n1(x * .7) + ' ' + c + ' ' + x + ' ' + foot;
+    return { space: 'M-3 1V12C-9 13 ' + n1(-k) + ' 14 ' + n1(-k) + ' 28C' + n1(-k) + ' 42 ' + n1(-x) + ' 50 ' + n1(-x) + ' ' + foot + floor + 'C' + x + ' 50 ' + k + ' 42 ' + k + ' 28C' + k + ' 14 9 13 3 12V1',
+      floor: 'M' + n1(-x) + ' ' + foot + floor };
+  }
+  var REST = spaceAt(0).space;
+  var CHEST = '<svg class="c3g__chest" viewBox="-32 0 64 72" aria-hidden="true"><path class="c3g__space"/><path class="c3g__floor"/><g class="c3g__rests"><path class="c3g__resth" d="' + REST + '"/><path class="c3g__rest" d="' + REST + '"/></g></svg>';
   function gauges(cls) {
-    var box = h('div', 'c3g' + (cls ? ' ' + cls : ''),
-      '<div class="c3g__row"><span class="c3g__n">Volume<span class="c3g__of"> of the thorax</span></span><span class="c3g__bar"><i class="c3g__fill" data-g="v"></i></span><b class="c3g__w" data-w="v"></b></div>' +
-      '<div class="c3g__row"><span class="c3g__n">Pressure<span class="c3g__of"> in the thorax</span></span><span class="c3g__bar c3g__bar--p"><span class="c3g__zero" aria-hidden="true"></span><i class="c3g__fill c3g__fill--p" data-g="p"></i></span><b class="c3g__w" data-w="p"></b></div>' +
-      '<div class="c3g__row c3g__row--air"><span class="c3g__n">Air</span><span class="c3g__air" data-air=""><i></i><i></i><i></i></span><b class="c3g__w" data-w="a"></b></div>');
-    var fv = box.querySelector('[data-g="v"]'), fp = box.querySelector('[data-g="p"]'), air = box.querySelector('[data-air]');
-    var wv = box.querySelector('[data-w="v"]'), wp = box.querySelector('[data-w="p"]'), wa = box.querySelector('[data-w="a"]');
+    function cell(id, name, of, art) {
+      return '<div class="c3g__cell" data-c="' + id + '">' + art + '<span class="c3g__t"><b class="c3g__n">' + name + '</b>' + (of ? '<span class="c3g__of">' + of + '</span>' : '') +
+        '<b class="c3g__w"></b><span class="c3g__s"></span></span></div>';
+    }
+    var arr = '<span class="c3g__a">' + BLOCK + '</span>', so = '<i class="c3g__so" aria-hidden="true"></i>';
+    var box = h('div', 'c3g' + (cls ? ' ' + cls : ''), cell('v', 'Volume', 'of the thorax', CHEST + arr) + so + cell('p', 'Pressure', 'in the thorax', arr) + so +
+      cell('a', 'Air', '', '<span class="c3g__air">' + LUNGS + arr + '</span>'));
+    var C = {}, SO = box.querySelectorAll('.c3g__so'), space = box.querySelector('.c3g__space'), floor = box.querySelector('.c3g__floor'), rests = box.querySelector('.c3g__rests');
+    Array.prototype.forEach.call(box.querySelectorAll('.c3g__cell'), function (e) {
+      C[e.getAttribute('data-c')] = { el: e, a: e.querySelector('.c3g__a'), w: e.querySelector('.c3g__w'), s: e.querySelector('.c3g__s') };
+    });
     function say(e, s) { if (e.textContent !== s) e.textContent = s; }
-    /* v: 0 the resting volume, 1 after a deep breath in, below 0 after a hard breath out; rate: how fast it is changing */
-    function show(v, rate) {
-      var moving = Math.abs(rate) > .012, inw = moving && rate > 0;
-      fv.style.width = n1(Math.max(4, Math.min(100, 34 + v * 66))) + '%';
-      /* the pressure's bar grows from the middle line (the air outside): to the left while it is lower, to the right while higher */
-      var k = Math.max(-1, Math.min(1, -rate * 3.4));
-      fp.style.left = n1(k < 0 ? 50 + k * 50 : 50) + '%';
-      fp.style.width = n1(Math.abs(k) * 50) + '%';
-      box.setAttribute('data-p', !moving ? 'eq' : inw ? 'low' : 'high');
-      say(wv, !moving ? (v > .96 ? 'largest' : v < -.1 ? 'smallest' : v > .04 ? 'larger' : 'at rest') : inw ? 'increasing' : 'decreasing');
-      say(wp, !moving ? 'equal to the pressure outside' : inw ? 'lower than the pressure outside' : 'higher than the pressure outside');
-      say(wa, !moving ? 'no air moves' : inw ? 'moves into the lungs' : 'moves out of the lungs');
-      air.setAttribute('data-air', !moving ? '' : inw ? 'in' : 'out');
+    /* dir: 1 up, -1 down, 0 none; k: how much of the arrow stands, 0 to 1 */
+    function arrowOf(c, dir, k) {
+      var d = dir > 0 ? 'up' : dir < 0 ? 'down' : '';
+      if (c.el.getAttribute('data-d') !== d) c.el.setAttribute('data-d', d);
+      c.a.style.setProperty('--k', n1(Math.max(0, Math.min(1, k)) * 100) / 100);
+    }
+    /* v: 0 the resting volume, 1 after a deep breath in, below 0 after a hard breath out; rate: how fast it is changing; gain: how fast the rate itself
+       grows (below 0 while the movement comes to its end, when the pressure goes back to atmospheric pressure) */
+    function show(v, rate, gain) {
+      var sp = Math.abs(rate), moving = sp > .012, inw = moving && rate > 0, ending = moving && gain != null && (inw ? gain : -gain) < -.05;
+      var pk = Math.min(1, Math.pow(sp / .22, .6)) * (moving ? 1 : 0), s = spaceAt(Math.max(-.4, Math.min(1.05, v)));
+      space.setAttribute('d', s.space); floor.setAttribute('d', s.floor); rests.style.opacity = String(n1(smooth01(Math.abs(v) / .12) * 100) / 100);      /* the space at rest, once the chest has left it */
+      arrowOf(C.v, !moving ? 0 : inw ? 1 : -1, sp / .08);
+      arrowOf(C.p, pk < .1 || ending ? 0 : inw ? -1 : 1, pk / .5);      /* at the end of a breath the pressure goes back to atmospheric pressure: no arrow then */
+      arrowOf(C.a, pk < .2 ? 0 : inw ? -1 : 1, (pk - .1) / .5);      /* into the lungs: down the trachea; out of them: up */
+      C.a.el.setAttribute('data-air', pk < .2 ? '' : inw ? 'in' : 'out');
+      say(C.v.w, !moving ? '' : inw ? 'increases' : 'decreases');
+      say(C.v.s, moving ? '' : v > .04 ? 'larger than at rest' : v < -.04 ? 'smaller than at rest' : 'at rest');
+      say(C.p.w, pk < .1 || ending ? '' : inw ? 'decreases' : 'increases');
+      say(C.p.s, pk < .1 ? 'equal to atmospheric pressure' : ending ? 'becomes equal to atmospheric pressure' : inw ? 'below atmospheric pressure' : 'above atmospheric pressure');
+      say(C.a.w, pk < .2 ? '' : inw ? 'moves IN' : 'moves OUT');
+      say(C.a.s, pk < .2 ? 'does not move' : inw ? 'to the lungs' : 'of the lungs');
+      SO[0].setAttribute('data-on', pk < .1 ? '' : '1'); SO[1].setAttribute('data-on', pk < .2 ? '' : '1');
     }
     return { el: box, show: show };
   }
@@ -86,11 +120,13 @@
     whole: { view: 'cut', cut: .1, dome: .1, a: ALL },
     /* the diaphragm alone in its frame of ribs, the front of the ribs removed: the white tendon, the fibres fanning out from it */
     dome: { view: 'dome', cut: .1, dome: 1.7, near: 1, a: { spine: .5, rib: .36, sternum: .36, cartilage: .36, int: 0, ext: 0, diaphragm: 1, heart: 0, airway: 0, lung: 0 } },
-    /* the ribs from the side, both layers of muscle in one picture: the external muscles are cut away at the front (`win`, the line of the cut:
-       chest3d.js WINDOW), so that the internal muscles under them show, their fibres sloping the other way */
-    ribs: { view: 'ribsNear', cut: 1.7, dome: 1.7, win: 4, a: ALL },
-    /* the same place, the external muscles cut away everywhere: the internal muscles */
-    ribsIn: { view: 'ribsNear', cut: 1.7, dome: 1.7, win: -90, a: ALL }
+    /* the ribs from the side, the external muscles whole (Daniel, 1 Dec 2026: "When you breathe in, you should see the externals to their full extent") */
+    ribs: { view: 'ribsNear', cut: 1.7, dome: 1.7, a: ALL },
+    /* the same place, the external muscles removed (`win`, the line of the cut: chest3d.js WINDOW): the internal muscles under them, their fibres sloping
+       the other way. Breathing out, in an ordinary breath and in a hard one */
+    ribsIn: { view: 'ribsNear', cut: 1.7, dome: 1.7, win: -90, a: ALL },
+    /* both layers, the front of the external muscles removed: only for the one still that stands for a whole breath out with Reduce motion */
+    both: { view: 'ribsNear', cut: 1.7, dome: 1.7, win: 4, a: ALL }
   };
   /* the fibres the picture follows in each look (the head's `fibres`: measured on the model, from bone to bone or bone to tendon) */
   var FOLLOW = { dome: [['diaphragm', 4], ['diaphragm', 3], ['diaphragm', 2]] };
@@ -100,8 +136,8 @@
      direction they are contracting"). In the diaphragm each fibre pulls the tendon towards the bones */
   var PULL = {
     dome: [['dia', 'diaphragm', 4], ['dia', 'diaphragm', 3], ['dia', 'diaphragm', 2]],
-    ribs: [['ext', 'ext', [[4, 5], -8]], ['ext', 'ext', [[5, 6], -8]], ['ext', 'ext', [[6, 7], -8]], ['ext', 'ext', [[7, 8], -8]],
-      ['int', 'int', [[4, 5], 8]], ['int', 'int', [[5, 6], 16]], ['int', 'int', [[6, 7], 20]]],
+    ribs: [['ext', 'ext', [[4, 5], -16]], ['ext', 'ext', [[4, 5], 16]], ['ext', 'ext', [[5, 6], -8]], ['ext', 'ext', [[5, 6], 24]], ['ext', 'ext', [[6, 7], -16]], ['ext', 'ext', [[6, 7], 16]], ['ext', 'ext', [[7, 8], -8]]],
+    both: [['int', 'int', [[4, 5], 8]], ['int', 'int', [[5, 6], 16]], ['int', 'int', [[6, 7], 20]]],
     ribsIn: [['int', 'int', [[4, 5], -16]], ['int', 'int', [[5, 6], -12]], ['int', 'int', [[6, 7], -12]], ['int', 'int', [[4, 5], 8]], ['int', 'int', [[5, 6], 16]], ['int', 'int', [[6, 7], 20]]]
   };
   /* a fibre between two ribs is named by the ribs and its place round the chest */
@@ -131,9 +167,12 @@
   /* how far each muscle is contracted follows the movement itself, so that it cannot disagree with the picture. The internal intercostal
      muscles are the exception, `ci`: in an exam they contract during expiration (0610/23/M/J/17 Q20, 0610/21/O/N/23 Q22; Daniel's X rule), part
      of the way in an ordinary breath out and fully in a hard one, while the ribs are already moving down */
-  function contracted(q, d, ci) { return { dia: Math.max(0, Math.min(1, d)), ext: Math.max(0, Math.min(1, q)), int: ci != null ? ci : Math.max(0, Math.min(1, -q / .35)) }; }
-  function pose(A, q, d, ci) {
-    var c = contracted(q, d, ci);
+  /* how much the diaphragm and the external muscles contract: with the movement while breathing in; breathing out they relax first (in the first quarter
+     of the movement), and then the ribs and the diaphragm go back */
+  function drive(x, out) { return Math.max(0, Math.min(1, out ? 1 - (1 - x) * 4 : x)); }
+  function contracted(q, d, ci, cx) { return { dia: cx != null ? cx : Math.max(0, Math.min(1, d)), ext: cx != null ? cx : Math.max(0, Math.min(1, q)), int: ci != null ? ci : Math.max(0, Math.min(1, -q / .35)) }; }
+  function pose(A, q, d, ci, cx) {
+    var c = contracted(q, d, ci, cx);
     A.pose(q, d); A.contract('diaphragm', c.dia); A.contract('ext', c.ext); A.contract('int', c.int);
     return c;
   }
@@ -152,7 +191,8 @@
       var l = cum[i] - cum[i - 1] || 1, u = (d - cum[i - 1]) / l, dx = (P[i][0] - P[i - 1][0]) / l, dy = (P[i][1] - P[i - 1][1]) / l;
       return [P[i - 1][0] + dx * l * u, P[i - 1][1] + dy * l * u, dx, dy];
     }
-    var end = total * grow, hl = Math.min(w * 1.7, end * .6), f = hl / (w * 1.7), hw = w / 2 * f, s = w * 1.15 * f, L = [], R = [];      /* a short arrow is a small one */
+    var end = total * grow; if (end < w * 1.1) return '';
+    var hl = Math.min(w * 1.7, end * .6), f = hl / (w * 1.7), hw = w / 2 * f, s = w * 1.15 * f, L = [], R = [];      /* a short arrow is a small one */
     for (k = 0; k <= 6; k++) { var q = at((end - hl) * k / 6); L.push([q[0] - q[3] * hw, q[1] + q[2] * hw]); R.unshift([q[0] + q[3] * hw, q[1] - q[2] * hw]); }
     var t = at(end), e = at(end - hl), el = Math.hypot(t[0] - e[0], t[1] - e[1]) || 1, bx = e[0], by = e[1]; t[2] = (t[0] - e[0]) / el; t[3] = (t[1] - e[1]) / el;
     var pts = L.concat([[bx - t[3] * s, by + t[2] * s], [t[0], t[1]], [bx + t[3] * s, by - t[2] * s]], R);
@@ -184,14 +224,17 @@
   }
   function restPoint(A, l) { var g = A.groups[l[0]], j = l[1] * 3; return new A.THREE.Vector3(g.pos[j], g.pos[j + 1], g.pos[j + 2]); }
   /* drawn over the model: the place at rest of the ribs (dashed), the fibres followed in the diaphragm, the pull of each muscle (white) and the movement
-     it makes (coloured). `act`: how much each muscle's pull shows, 0 to 1 (ext, int, dia), and the movement (mv, 0 to 1; dir 1 breathing in, -1 out).
+     it makes (coloured). `act`: how much each muscle's pull shows, 0 to 1 (ext, int, dia), and the movement (mv, 0 to 1; dir 1 breathing in, -1 out), and
+     the air (air, 0 to 1; adir 1 in, -1 out).
      sx, sy: canvas to drawing */
-  var NONE = { ext: 0, int: 0, dia: 0, mv: 0, dir: 1 };
+  var AIR_ROOM = 380;      /* a shorter picture has its buttons over the trachea: there the air is only in the chain under it */
+  var NONE = { ext: 0, int: 0, dia: 0, mv: 0, dir: 1, air: 0, adir: 1 };
   function marks(A, a, b, k, sx, sy, act) {
-    var share = shareOf(a, b, k), out = '', W = A.size()[0] * sx, px = function (v) { var c = A.onCanvas(v); return [c[0] * sx, c[1] * sy]; };
+    /* Z: the size of the model on the screen (a wide, short picture draws it small): the arrows keep to it */
+    var share = shareOf(a, b, k), out = '', W = A.size()[0] * sx, H = A.size()[1] * sy, Z = Math.min(W, H * 1.05), px = function (v) { var c = A.onCanvas(v); return [c[0] * sx, c[1] * sy]; };
     act = act || NONE;
     var path = function (P) { return 'M' + P.map(function (x) { return n1(x[0]) + ' ' + n1(x[1]); }).join('L'); };
-    var ribs = share('ribs') + share('ribsIn'), q = A.U.uQ.value, moved = ribs * smooth01(Math.abs(q) / .2);
+    var ribs = share('ribs') + share('ribsIn') + share('both'), q = A.U.uQ.value, moved = ribs * smooth01(Math.abs(q) / .2);
     if (moved > .04) {
       var R = restOf(A);
       [R.front].concat(R.lines).forEach(function (L, n) {
@@ -207,14 +250,14 @@
       });
     }
     Object.keys(FOLLOW).forEach(function (m) {
-      var al = share(m); if (al < .04) return;
+      var al = a === b || sameCamera(a, b) ? share(m) : Math.max(0, a === m ? 1 - 4 * k : b === m ? 4 * k - 3 : 0); if (al < .04) return;      /* gone before the camera turns */
       FOLLOW[m].forEach(function (l) {
         var f = A.fibre(l[0], l[1]), P = f.pts.map(px), d = path(P), w = n1(3 / Math.sqrt(Math.max(.4, f.share)));
         out += '<g class="c3f" opacity="' + n1(al * 100) / 100 + '"><path class="c3f__h" d="' + d + '" stroke-width="' + n1(+w + 2.6) + '"/><path class="c3f__l" d="' + d + '" stroke-width="' + w + '"/>' +
           [P[0], P[P.length - 1]].map(function (x) { return '<circle class="c3f__p" cx="' + n1(x[0]) + '" cy="' + n1(x[1]) + '" r="3.6"/>'; }).join('') + '</g>';
       });
     });
-    var w = Math.max(7, Math.min(12, W * .0165));
+    var w = Math.max(6, Math.min(12, Z * .0165));
     Object.keys(PULL).forEach(function (m) {
       var al = share(m); if (al < .04) return;
       PULL[m].forEach(function (l) {
@@ -235,15 +278,26 @@
           A.U.uQ.value = 0; A.U.uD.value = 0; var p0 = px(A.vertexAt(mv.g, i));
           A.U.uQ.value = 1; A.U.uD.value = 1; var p1 = px(A.vertexAt(mv.g, i));
           A.U.uQ.value = keepQ; A.U.uD.value = keepD;
-          var l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ux = (p1[0] - p0[0]) / l * act.dir, uy = (p1[1] - p0[1]) / l * act.dir, len = Math.max(40, W * mv.len), cx = at[0] + W * mv.dx, cy = at[1] + W * mv.dy;
+          var l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ux = (p1[0] - p0[0]) / l * act.dir, uy = (p1[1] - p0[1]) / l * act.dir, len = Math.max(36, Z * mv.len), cx = at[0] + Z * mv.dx, cy = at[1] + Z * mv.dy;
           if (mv.on) { cx += ux * act.dir * len / 2; cy += uy * act.dir * len / 2; }      /* outside the chest: from the bone, or to it */
           out += arrow([[cx - ux * len / 2, cy - uy * len / 2], [cx + ux * len / 2, cy + uy * len / 2]], w * 1.55, smooth01(act.mv), 'c3a--move c3a--big', x[1] * Math.min(1, act.mv * 3));
         });
       });
     }
+    /* the air, on the open chest: down the trachea into the lungs, or up and out of them */
+    if (act.air > .04 && share('whole') > .04 && A.size()[1] >= AIR_ROOM) {
+      var TL = A.__trachea || (A.__trachea = tracheaLine(A)), ends = [TL[2], TL[TL.length - 1]].map(function (p) { return px(new A.THREE.Vector3(p[0], p[1], p[2])); });
+      out += arrow(act.adir > 0 ? ends : ends.reverse(), w * 1.7, smooth01(act.air), 'c3a--' + (act.adir > 0 ? 'airin' : 'airout'), share('whole') * Math.min(1, act.air * 3));
+    }
+    /* the layer that the picture has taken away, named in its own place */
+    if (share('ribsIn') > .04) {
+      out += '<g class="c3o c3o--off" opacity="' + n1(share('ribsIn') * 100) / 100 + '">' + ['external', 'intercostal', 'muscles:', 'removed'].map(function (s, n) {
+        return '<text x="' + n1(W > 430 ? 78 : 66) + '" y="' + n1(H * .22 + n * 15) + '" text-anchor="end">' + s + '</text>';
+      }).join('') + '</g>';
+    }
     /* which way round: the picture is close, so a small cross says where the head, the abdomen, the back and the front of the body are */
-    if (ribs > .04 && A.size()[0] > 430) {
-      var cx0 = W - 57, cy0 = A.size()[1] * sy * .85;
+    if (ribs > .04 && A.size()[0] > 430 && A.size()[1] > 400) {
+      var cx0 = W - 57, cy0 = Math.min(H * .85, H - 84);      /* above the key and the i */
       out += '<g class="c3o" opacity="' + n1(ribs * 100) / 100 + '"><path d="M' + n1(cx0 - 13) + ' ' + n1(cy0) + 'h26M' + n1(cx0) + ' ' + n1(cy0 - 13) + 'v26"/>' +
         [['head', 0, -18, 'middle'], ['abdomen', 0, 27, 'middle'], ['back', -17, 4, 'end'], ['front', 17, 4, 'start']].map(function (x) { return '<text x="' + n1(cx0 + x[1]) + '" y="' + n1(cy0 + x[2]) + '" text-anchor="' + x[3] + '">' + x[0] + '</text>'; }).join('') + '</g>';
     }
@@ -285,7 +339,7 @@
         p.e.setAttribute('x', n1(x1));
         var word = m > .006 ? 'contracting' : m < -.006 ? 'relaxing' : v > .5 ? 'contracted' : 'relaxed';
         if (p.w.textContent !== word) p.w.textContent = word;
-        p.el.setAttribute('data-s', v > .5 || m > .006 ? 'on' : 'off');
+        p.el.setAttribute('data-s', word.indexOf('contract') === 0 ? 'on' : 'off');
         p.el.style.setProperty('--c3m', n1(v * 100) / 100);
       });
     }
@@ -301,15 +355,15 @@
   }
 
   /* the key of the moving picture: a drawn sign for each thing on the screen now. Every sign keeps its place, so nothing jumps */
-  function keyRow(extra) {
-    var ITEMS = [['pale', 'relaxed'], ['deep', 'contracted'], ['rest', 'place at rest'], ['fib', 'one fibre'], ['pull', 'pull'], ['move', 'movement'], ['air', 'air']];
-    var ON = { whole: ['pale', 'deep', 'move'], dome: ['pale', 'deep', 'rest', 'fib', 'pull', 'move'], ribs: ['pale', 'deep', 'rest', 'pull', 'move'], ribsIn: ['pale', 'deep', 'rest', 'pull', 'move'] };
+  function keyRow(extra) {      /* what else the open chest shows: the film's dots of air, or the station's arrows of air */
+    var ITEMS = [['pale', 'relaxed'], ['deep', 'contracted'], ['rest', 'place at rest'], ['fib', 'one fibre'], ['pull', 'pull'], ['move', 'movement'], ['air', 'air'], ['airin', 'air in'], ['airout', 'air out']];
+    var ON = { whole: ['pale', 'deep', 'move'], dome: ['pale', 'deep', 'rest', 'fib', 'pull', 'move'], ribs: ['pale', 'deep', 'rest', 'pull', 'move'], ribsIn: ['pale', 'deep', 'rest', 'pull', 'move'], both: ['pale', 'deep', 'rest', 'pull', 'move'] };
     var box = h('div', 'c3k', ITEMS.map(function (i) { return '<span class="c3k__i" data-k="' + i[0] + '"><i class="c3k__s c3k__s--' + i[0] + '"></i>' + i[1] + '</span>'; }).join(''));
     var was = '';
     function show(m) {
       if (m === was) return; was = m;
       box.setAttribute('data-look', m);     /* the internal muscles are amber: the signs take the colour of the muscle in view */
-      Array.prototype.forEach.call(box.children, function (e) { var k = e.getAttribute('data-k'); e.style.visibility = ON[m].indexOf(k) >= 0 || (m === 'whole' && k === extra) ? '' : 'hidden'; });
+      Array.prototype.forEach.call(box.children, function (e) { var k = e.getAttribute('data-k'); e.style.visibility = ON[m].indexOf(k) >= 0 || (m === 'whole' && extra.indexOf(k) >= 0) ? '' : 'hidden'; });
     }
     return { el: box, show: show };
   }
@@ -337,7 +391,9 @@
       /* the ribs from the side: each layer where it shows on both sides of the cut */
       nExt: ['ext', A.find('ext', at(-1.17, .62, -.36))],
       nInt: ['int', A.find('int', at(-1.0, -.2, .78))],
-      nRib: ['rib', A.find('rib', at(-1.06, .3, .62))],
+      /* the inner layer where the outer one does not cover it, near the front: in view at rest and in every breath in */
+      nIntF: ['int', A.find('int', at(-.89, -.23, .87))],
+      nRib: ['rib', A.find('rib', at(-.8, .31, .67))],
       front: ['sternum', A.find('sternum', at(0, .55, .95))]
     };
   }
@@ -355,32 +411,30 @@
   /* ------------------------------------------------------------------ the film ------------------------------------- */
   /* IB lines at the depth of the IB guide (Daniel, 27 Nov 2026: "the IB requires a little bit more"; "ask the other conversations to deepen the IB comments"), each saying only what its statement asks (memory ib-lines-words-against-the-guide): step 5 B3.3.8 and B3.3.3 (HL), step 6 B3.1.5 (abdominal muscles) and B3.1.6 (lung volumes) */
   var STEPS = [
-    { t: 0, h: 'At rest', p: [['ig', 'The front of the chest is **removed** so that you can see inside. The **pressure** in the thorax is **equal** to **atmospheric pressure** (the air pressure outside), so **no air moves**.']] },
-    { t: 3.2, h: 'Inspiration: the diaphragm', p: [['ig', 'The diaphragm **contracts** and **flattens**: it moves down.', 'card'], ['ig', 'The **muscle fibres** of the diaphragm become **shorter** and pull the white **tendon** (strong tissue, not muscle) down.'], ['ig', 'The **volume of the thorax increases** and the **pressure decreases** below atmospheric pressure. **Air moves into the lungs**, down the **pressure gradient**, until the two pressures are **equal**.', 'card']] },
-    { t: 12.6, h: 'Expiration: the diaphragm', p: [['ig', 'The **muscle fibres** of the diaphragm **relax** and become **longer**.'], ['ig', 'The diaphragm becomes **dome-shaped** (moves up). The **volume of the thorax decreases** and the **pressure increases** above atmospheric pressure, so **air moves out of the lungs**.', 'card']] },
-    { t: 19, h: 'Inspiration: the ribs', p: [['ig', 'The **external intercostal muscles contract** and the internal intercostal muscles relax. The **ribs move upwards and outwards**.', 'card'], ['ig', 'The external intercostal muscles contract **at the same time as the diaphragm**. Their fibres slope down and **forward**, and pull each rib **up** towards the rib above. Each rib is joined to the **backbone** at the back, so the pull moves the front of the rib **upwards and outwards**. The movement of the ribs **also increases the volume of the thorax**.'], ['ig', 'The front of the external muscles is **cut away** in the picture so that you can see the internal muscles under them.']] },
-    { t: 28.6, still: 33.6, h: 'Expiration: the ribs', p: [['ig', 'The **external intercostal muscles relax** and the **internal intercostal muscles contract**. The **ribs move downwards and inwards**.', 'card'], ['ig', 'The fibres of the internal intercostal muscles slope the **opposite way**, down and **backward**, and pull each rib **down** towards the rib below. The movement of the ribs also **decreases the volume of the thorax**.'], ['ibhl', 'The external and internal intercostal muscles are an example of **antagonistic muscle action**. Muscle tissue can exert force only when it contracts, so the ribcage needs one layer of muscle to raise it and another layer to lower it. The fibres of the two layers lie in **different directions**, so the two layers move the ribcage in **opposite directions**. When one layer contracts, the contraction stretches the other layer, and the stretched layer stores **potential energy** in **titin**, a very large protein in the **sarcomeres**. When the first layer relaxes, titin helps the stretched sarcomeres **recoil**. Titin also prevents the sarcomeres from **overstretching**.']] },
-    { t: 34.8, h: 'Breathing out hard', p: [['ig', 'To breathe out **hard**, the **internal intercostal muscles contract more strongly** and pull the **ribs further downwards and inwards**. The **volume decreases** more, so **more air is forced out**.', 'card'], ['ig', 'The external muscles are **cut away** in the picture so that you can see the internal muscles.'], ['ib', 'IB Biology adds the **abdominal muscles**. In forced expiration, the abdominal muscles contract and push the organs of the abdomen upwards against the diaphragm, so the diaphragm rises further and the volume of the thorax decreases more. During inspiration, the abdominal muscles relax.'], ['ib', 'The volume of air that moves into or out of the lungs in one normal breath is the **tidal volume**. After a normal expiration, a further volume can still be expired: the **expiratory reserve volume**. After a normal inspiration, a further volume can still be inspired: the **inspiratory reserve volume**. The **vital capacity** is the largest volume of air that can be expired after a maximum inspiration: the sum of the tidal volume and the two reserve volumes.']] }
+    { t: 0, h: 'At rest', p: [['ig', 'The front of the chest is **removed** so that you can see inside. The **pressure** in the thorax is **equal** to **atmospheric pressure** (the air pressure outside), so **no air moves**.'], ['ig', 'Under the chest, the small chest shows the **space** inside the thorax: its **volume**. The dashed line is the space at rest.']] },
+    { t: 3.2, still: 11.2, h: 'Inspiration: the diaphragm', p: [['ig', 'The diaphragm **contracts** and **flattens**: it moves down.', 'card'], ['ig', 'The **muscle fibres** of the diaphragm become **shorter** and pull the white **tendon** (strong tissue, not muscle) down.'], ['ig', 'The **volume of the thorax increases** and the **pressure decreases** below atmospheric pressure. **Air moves into the lungs**, down the **pressure gradient**, until the two pressures are **equal**.', 'card']] },
+    { t: 12.6, still: 17.2, h: 'Expiration: the diaphragm', p: [['ig', 'The **muscle fibres** of the diaphragm **relax** and become **longer**.'], ['ig', 'The diaphragm becomes **dome-shaped** (moves up). The **volume of the thorax decreases** and the **pressure increases** above atmospheric pressure, so **air moves out of the lungs**.', 'card']] },
+    { t: 19, still: 27, h: 'Inspiration: the ribs', p: [['ig', 'The **external intercostal muscles contract** and the internal intercostal muscles relax. The **ribs move upwards and outwards**.', 'card'], ['ig', 'The external intercostal muscles contract **at the same time as the diaphragm**. Their fibres slope down and **forward**, and pull each rib **up** towards the rib above. Each rib is joined to the **backbone** at the back, so the pull moves the front of the rib **upwards and outwards**. The movement of the ribs **also increases the volume of the thorax**.'], ['ig', 'The external intercostal muscles **cover** most of the internal intercostal muscles. The internal ones show only near the front of the chest.']] },
+    { t: 28.6, still: 33.2, h: 'Expiration: the ribs', p: [['ig', 'The **external intercostal muscles relax** and the **internal intercostal muscles contract**. The **ribs move downwards and inwards**.', 'card'], ['ig', 'The fibres of the internal intercostal muscles slope the **opposite way**, down and **backward**, and pull each rib **down** towards the rib below. The movement of the ribs also **decreases the volume of the thorax**.'], ['ig', 'In the picture the external muscles are then **removed**, so that you can see the internal muscles under them.'], ['ibhl', 'The external and internal intercostal muscles are an example of **antagonistic muscle action**. Muscle tissue can exert force only when it contracts, so the ribcage needs one layer of muscle to raise it and another layer to lower it. The fibres of the two layers lie in **different directions**, so the two layers move the ribcage in **opposite directions**. When one layer contracts, the contraction stretches the other layer, and the stretched layer stores **potential energy** in **titin**, a very large protein in the **sarcomeres**. When the first layer relaxes, titin helps the stretched sarcomeres **recoil**. Titin also prevents the sarcomeres from **overstretching**.']] },
+    { t: 34.8, still: 40.4, h: 'Breathing out hard', p: [['ig', 'To breathe out **hard**, the **internal intercostal muscles contract more strongly** and pull the **ribs further downwards and inwards**. The **volume decreases** more, so **more air is forced out**.', 'card'], ['ig', 'The external muscles are still **removed** from the picture.'], ['ib', 'IB Biology adds the **abdominal muscles**. In forced expiration, the abdominal muscles contract and push the organs of the abdomen upwards against the diaphragm, so the diaphragm rises further and the volume of the thorax decreases more. During inspiration, the abdominal muscles relax.'], ['ib', 'The volume of air that moves into or out of the lungs in one normal breath is the **tidal volume**. After a normal expiration, a further volume can still be expired: the **expiratory reserve volume**. After a normal inspiration, a further volume can still be inspired: the **inspiratory reserve volume**. The **vital capacity** is the largest volume of air that can be expired after a maximum inspiration: the sum of the tidal volume and the two reserve volumes.']] }
   ];
   var M = [0, 3.2, 12.6, 19, 28.6, 34.8, 41.6];
   /* how long each step's picture really moves, in the model's seconds */
-  var MOTION = { 'Breathing in and breathing out': [2.65, 9.25, 6.05, 9.25, 5.85, 6.65] };
+  var MOTION = { 'Breathing in and breathing out': [2.65, 9.25, 6.35, 9.25, 6.15, 6.65] };
   /* Two whole breaths, each watched from one place: at the diaphragm, then at the ribs. In both, the diaphragm and the external intercostal
      muscles contract TOGETHER (0610/21/O/N/21 Q20): the row of muscles under the picture shows all three at every moment */
   var RQ = [[6.8, 12.4, 0, 1], [13, 18.6, 1, 0], [23, 28.2, 0, 1], [29, 34.4, 1, 0], [36.6, 41.4, 0, -.35]];
   var RD = RQ;
-  var RI = [[13, 13.6, 0, .6], [18, 18.6, .6, 0], [29, 29.6, 0, .6], [33.8, 34.4, .6, 0], [36.4, 37, 0, 1]];
+  var RI = [[13, 13.6, 0, .6], [18.6, 18.92, .6, 0], [29, 29.6, 0, .6], [34.4, 34.72, .6, 0], [36.4, 37, 0, 1]];      /* they contract until the air stops */
   /* the arrows: the pull comes as its muscle begins to contract and goes as soon as it begins to relax; the movement follows it (cause, then effect)
      and goes when the movement stops, while the held muscle still pulls */
-  var PA = { dia: [[6.9, 7.5, 0, 1], [12.75, 13, 1, 0]], ext: [[23.05, 23.65, 0, 1], [28.75, 29, 1, 0]], int: [[29.15, 29.75, 0, 1], [34.1, 34.4, 1, 0], [36.5, 37.1, 0, 1]],
+  var PA = { dia: [[6.9, 7.5, 0, 1], [12.75, 13, 1, 0]], ext: [[23.05, 23.65, 0, 1], [28.75, 29, 1, 0]], int: [[30.4, 30.85, 0, 1], [34.15, 34.4, 1, 0], [36.5, 37.1, 0, 1]],
     mv: [[7.5, 8.1, 0, 1], [11.9, 12.4, 1, 0], [13.3, 13.9, 0, 1], [18.1, 18.6, 1, 0], [23.65, 24.25, 0, 1], [27.7, 28.2, 1, 0], [29.75, 30.35, 0, 1], [33.9, 34.4, 1, 0], [37.1, 37.7, 0, 1], [40.9, 41.4, 1, 0]] };
   function actAt(t) { return { dia: ramp(PA.dia, t), ext: ramp(PA.ext, t), int: ramp(PA.int, t), mv: ramp(PA.mv, t), dir: t < 12.97 || (t > 20 && t < 28.97) ? 1 : -1 }; }
-  /* the window in the external muscles: the whole sheet first, then its front is cut away; for a hard breath out, all of it */
-  var RW = [[21.3, 22.5, 60, 4], [34.9, 35.9, 4, -90]];
-  var qAt = function (t) { return ramp(RQ, t); }, dAt = function (t) { return ramp(RD, t); }, iAt = function (t) { return ramp(RI, t); };
+  var qAt = function (t) { return ramp(RQ, t, glide); }, dAt = function (t) { return ramp(RD, t, glide); }, iAt = function (t) { return ramp(RI, t); }, xAt = function (t) { return drive(qAt(t), qAt(t + .02) < qAt(t - .02) - 1e-7); };
   /* the camera's journey: which look, from when to when. The diaphragm is named and held still before it contracts, so that a reader can
-     see first which part is muscle and which is tendon */
-  var SHOTS = [['whole', 'dome', 3.3, 4.8], ['dome', 'ribs', 19.1, 20.7], ['ribs', 'ribsIn', 34.9, 35.9]];
+     see first which part is muscle and which is tendon. Breathing in, the external muscles are whole; breathing out, they relax and are then removed */
+  var SHOTS = [['whole', 'dome', 3.3, 4.8], ['dome', 'ribs', 19.1, 20.7], ['ribs', 'ribsIn', 30.2, 31.2]];
   function shotAt(t) {
     var a = 'whole';
     for (var i = 0; i < SHOTS.length; i++) {
@@ -403,7 +457,7 @@
     var gAir = document.createElementNS(NS, 'g'); gAir.setAttribute('class', 'br__airg'); svg.appendChild(gAir);
     var gLab = document.createElementNS(NS, 'g'); svg.appendChild(gLab);
     var host = h('div', 'br__c3'); S.fig.insertBefore(host, svg);
-    var KEYR = keyRow('air'); S.fig.appendChild(KEYR.el);
+    var KEYR = keyRow(['air']); S.fig.appendChild(KEYR.el);
     var MS = muscles(); S.fig.appendChild(MS.el);
     var G = gauges(); S.fig.appendChild(G.el);
     var WIN = { x0: 0, x1: 600, y0: 0, y1: 640 };
@@ -424,19 +478,20 @@
       if (at === 'dome') {
         /* the last names of a breath out are those of the part at rest: nothing is moving any more */
         put('ten', t < 6.85 ? 'central tendon: does not contract' : t < 12.9 ? 'tendon: pulled down' : t < 18.62 ? 'tendon moves up' : 'central tendon', AN.ten, 'L');
-        put('mus', t < 6.85 ? 'muscle fibres' : t < 12.9 ? 'muscle fibres contract: they become shorter' : t < 18.62 ? 'muscle fibres relax: they become longer' : 'muscle fibres: relaxed', AN.mus, 'R');
+        put('mus', t < 6.85 ? 'muscle fibres of the diaphragm' : t < 12.9 ? 'muscle fibres contract: they become shorter' : t < 18.62 ? 'muscle fibres relax: they become longer' : 'muscle fibres: relaxed', AN.mus, 'R');
         if (t < 6.85) put('fix', 'fixed to the lower ribs', AN.fix, 'L');
         if (t < 12.9 && dAt(t) > .28) { var gp = gapAt(A, AN.gap), S0 = A.size(); it.push({ id: 'gap', text: 'more space: larger volume', x: gp.x / (S0[0] || 1) * WIN.x1, y: gp.y / (S0[1] || 1) * WIN.y1, side: 'L' }); }
       } else if (at === 'ribs') {
-        /* at rest again, the two layers are named as relaxed: nothing is moving any more */
-        var rest = t >= 34.42, out = t >= 28.9;
-        put('nExt', rest ? 'external intercostal muscles: relaxed' : out ? 'external intercostal muscles relax' : t < 23.05 ? 'external intercostal muscles: the outer layer' : 'external intercostal muscles contract', AN.nExt, 'L');
-        if (t > 22.3) put('nInt', rest ? 'internal intercostal muscles: relaxed' : out ? 'internal intercostal muscles contract' : t < 23.05 ? 'internal intercostal muscles: the inner layer' : 'internal intercostal muscles relax', AN.nInt, 'R');
-        put('nRib', rest || t < 23.05 ? 'rib' : out ? 'ribs: downwards and inwards' : 'ribs: upwards and outwards', AN.nRib, 'R');
+        var out = t >= 28.9;
+        put('nExt', out ? 'external intercostal muscles relax' : t < 23.05 ? 'external intercostal muscles: the outer layer' : 'external intercostal muscles contract', AN.nExt, 'L');
+        put('nIntF', out ? 'internal intercostal muscles contract' : t < 23.05 ? 'internal intercostal muscles: the inner layer' : 'internal intercostal muscles relax', AN.nIntF, 'R');
+        put('nRib', t < 23.05 ? 'rib' : out ? 'ribs: downwards and inwards' : 'ribs: upwards and outwards', AN.nRib, 'R');
         if (t < 23.05) put('front', 'front of the chest', AN.front, 'R');
-      } else if (at === 'ribsIn') {
-        put('nInt', t < 36.45 ? 'internal intercostal muscles' : 'internal intercostal muscles contract', AN.nInt, 'R');
-        put('nRib', t < 36.6 ? 'rib' : 'ribs: further downwards and inwards', AN.nRib, 'R');
+      } else if (at === 'ribsIn' || at === 'both') {
+        /* at rest again, the layer is named as relaxed: nothing is moving any more */
+        var hard = t >= 34.8, rest = !hard && t >= 34.42, slack = rest && t < 34.72;
+        put('nInt', hard && t < 36.45 ? 'internal intercostal muscles' : slack ? 'internal intercostal muscles relax' : rest ? 'internal intercostal muscles: relaxed' : 'internal intercostal muscles contract', AN.nInt, 'R');
+        put('nRib', rest || (hard && t < 36.6) ? 'rib' : hard ? 'ribs: further downwards and inwards' : 'ribs: downwards and inwards', AN.nRib, 'R');
       } else {
         put('trachea', 'trachea', AN.trachea, 'R');
         put('bronchus', 'bronchus', AN.bronchus, 'R');
@@ -469,16 +524,16 @@
     function draw(tt, still) {
       var t = clock(tt);
       var q = qAt(t), d = dAt(t), ci = iAt(t), sh = shotAt(t);
-      var dt = .04, rate = (volAt(t + dt) - volAt(t - dt)) / (2 * dt);
-      G.show(volAt(t), rate);
-      var c = contracted(q, d, ci), c0 = contracted(qAt(t - dt), dAt(t - dt), iAt(t - dt)), c1 = contracted(qAt(t + dt), dAt(t + dt), iAt(t + dt));
+      if (still && t > 28.6 && t < 34.8) sh = { a: 'both', b: 'both', k: 1 };
+      var dt = .04, rateAt = function (x) { return (volAt(x + dt) - volAt(x - dt)) / (2 * dt); }, rate = rateAt(t);
+      G.show(volAt(t), rate, (rateAt(t + dt) - rateAt(t - dt)) / (2 * dt));
+      var cx = xAt(t), c = contracted(q, d, ci, cx), c0 = contracted(qAt(t - dt), dAt(t - dt), iAt(t - dt), xAt(t - dt)), c1 = contracted(qAt(t + dt), dAt(t + dt), iAt(t + dt), xAt(t + dt));
       var ri = (c1.int - c0.int) / (2 * dt); if (ci > .3 && ri > -.006 && qAt(t + dt) < qAt(t - dt) - 1e-4) ri = .05;      /* it pulls while the ribs still go down: contracting */
       MS.show(c, { dia: (c1.dia - c0.dia) / (2 * dt), ext: (c1.ext - c0.ext) / (2 * dt), int: ri });
       var act = actAt(t); KEYR.show(sh.k < .5 ? sh.a : sh.b);
       if (!A) return;
-      pose(A, q, d, ci);
+      pose(A, q, d, ci, cx);
       look(A, sh.a, sh.b, sh.k);
-      if (t > 20) A.window(ramp(RW, t));
       /* step 1: the front of the chest is cut away so that you can see inside */
       if (t < 3.2) A.cut(true, lerp(1.05, .1, ease(seg(t, .35, 2.75))));
       ghosts(A, sh.a, sh.b, sh.k, q, d);
@@ -489,6 +544,7 @@
       /* the air is inside the trachea: it is drawn only while the chest is open from the front */
       var open = (sh.a === 'whole' ? 1 - smooth01(sh.k) : 0) + (sh.b === 'whole' ? smooth01(sh.k) : 0);
       if (sh.a === 'whole' && sh.b === 'whole') open = 1;
+      if (t < 3.2) open *= seg(t, 1.7, 2.5);      /* once the breastbone in front of it has been removed */
       gAir.style.opacity = String(n1(open * 100) / 100);
       var items = L.stillItems(still, itemsAt, itemsAt(tt), tt, memo, narrow + '|' + (lay ? lay.f : 0));
       gLab.innerHTML = K.names(lay, items, narrow, key, null, 14);
@@ -538,5 +594,5 @@
   }
   L.add('breath', breath);
 
-  global.GasChest = { load: load, gauges: gauges, ramp: ramp, anchors: anchors, tracheaLine: tracheaLine, look: look, pose: pose, ghosts: ghosts, marks: marks, muscles: muscles, keyRow: keyRow, contracted: contracted, gapAt: gapAt, sameCamera: sameCamera };
+  global.GasChest = { AIR_ROOM: AIR_ROOM, drive: drive, load: load, gauges: gauges, ramp: ramp, anchors: anchors, tracheaLine: tracheaLine, look: look, pose: pose, ghosts: ghosts, marks: marks, muscles: muscles, keyRow: keyRow, contracted: contracted, gapAt: gapAt, sameCamera: sameCamera };
 })(window);

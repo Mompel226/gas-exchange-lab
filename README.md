@@ -24,12 +24,11 @@ by **Dr Daniel Mompel Riera**
 Each station has its own picture on the left and, on the right, short cards and animations that open one at a time. Press
 a part of the picture to light it, with its card when it has one; open a card and its part shows in the picture. An
 animation shows a process one step at a time, and each step holds the sentence to learn, so nothing is said twice. The
-stations follow the T11 revision summary,
-in its order and in its words. Then the questions say right or wrong, never the answer.
+stations follow the order of the lessons and the words of the T11 revision summary. Then the questions say right or wrong, never the answer.
 
 |  |  |
 |---|---|
-| 🫁 **8 stations** | the breathing system · the gas exchange surface · inspired and expired air · testing air with limewater · breathing in and out · physical activity and breathing · protecting the breathing system · your breathing-rate investigation |
+| 🫁 **8 stations** | the breathing system · protecting the breathing system · the gas exchange surface · breathing in and out · inspired and expired air · testing air with limewater · physical activity and breathing · your breathing-rate investigation |
 | ✍️ **68 questions** | fill the gaps · multiple choice · put in order · match up · sort into groups · tick a grid · drag the words · press the part on a drawing |
 | 🦴 **A real chest in 3D** | the ribs, the external and internal intercostal muscles, the diaphragm, the lungs and the airways of one real body. Turn it, and take off each layer to see what lies under it |
 | 🌬️ **Breathe with your finger** | hold a button and the chest breathes in; hold the other and it breathes out hard. Look at the whole chest, the diaphragm or the rib muscles: the fibres of each muscle become shorter as they contract, a white arrow shows which way the muscle pulls and a green arrow the movement it makes, and the volume, the pressure and the air follow |

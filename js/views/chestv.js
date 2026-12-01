@@ -3,8 +3,9 @@
 
      system    station 1: Servier's whole breathing system and its alveoli (labelled figures), and the real chest in 3D, which a
                reader can turn and zoom. Opening a card shows that part in the picture that shows it best.
-     breathe   station 6: the chest breathing under the reader's own finger: hold to breathe in, let go to breathe out, hold the
-               second button to breathe out hard. The gauges follow what the chest does.
+     breathe   `ventilation`: the chest breathing under the reader's own finger: hold to breathe in, let go to breathe out, hold the
+               second button to breathe out hard. The gauges follow what the chest does. Close to the ribs: the external muscles whole while
+               breathing in, removed while breathing out, so that the internal ones show (Daniel, 1 Dec 2026).
 
    The chest loads only when the picture that holds it is first shown.
    ============================================================ */
@@ -173,13 +174,13 @@
   }
   Views.add('system', system);
 
-  /* ------------------------------------------------------------------ station 6 ------------------------------------ */
+  /* ------------------------------------------------------------------ station 4, breathing in and out ------------------------------------ */
   /* what each card shows: the pose the chest goes to, and the look that shows it best. The diaphragm and the external intercostal
      muscles contract together, so every card of a breath in shows the same whole breath */
   var POSES = {
     diaphragm: { q: 1, d: 1, mode: 'dome', phase: 'in' },
     external: { q: 1, d: 1, mode: 'ribs', phase: 'in' },
-    volume: { q: 1, d: 1, mode: 'whole', phase: 'in', names: [['lung', 'lungs: larger volume', 'L']] },
+    volume: { q: .65, d: .65, mode: 'whole', phase: 'in', names: [['lung', 'lungs: larger volume', 'L']] },
     out: { q: 0, d: 0, mode: 'whole', phase: 'out', names: [['dia', 'diaphragm: relaxes, dome-shaped', 'R']] },
     internal: { q: -.35, d: -.35, mode: 'ribsIn', phase: 'hard' }
   };
@@ -187,24 +188,30 @@
   var NAMES = {
     whole: {
       rest: [['tr2', 'trachea', 'R'], ['bronchus', 'bronchus', 'R'], ['lung', 'lung', 'L'], ['rib', 'rib', 'R'], ['dia', 'diaphragm', 'R']],
-      in: [['dia', 'diaphragm contracts: moves down', 'R'], ['rib', 'ribs: upwards and outwards', 'R']],
-      out: [['dia', 'diaphragm relaxes: moves up', 'R'], ['rib', 'ribs: downwards and inwards', 'R']],
-      hard: [['intL', 'internal intercostal muscles contract', 'L'], ['rib', 'ribs: downwards and inwards', 'R']]
+      in: [['dia', 'diaphragm contracts and flattens: moves down', 'R'], ['rib', 'ribs: upwards and outwards', 'R'], ['extL', 'external intercostal muscles contract', 'L']],
+      held: [['dia', 'diaphragm contracted: moved down', 'R'], ['rib', 'ribs: up and out', 'R'], ['extL', 'external intercostal muscles contracted', 'L']],
+      out: [['dia', 'diaphragm relaxes: moves up', 'R'], ['rib', 'ribs: downwards and inwards', 'R'], ['intL', 'internal intercostal muscles contract', 'L']],
+      hard: [['intL', 'internal intercostal muscles contract', 'L'], ['rib', 'ribs: further downwards and inwards', 'R']],
+      hardHeld: [['intL', 'internal intercostal muscles contracted', 'L'], ['rib', 'ribs: further down and in', 'R']]
     },
     dome: {
-      rest: [['ten', 'central tendon: does not contract', 'L'], ['mus', 'muscle fibres', 'R']],
+      rest: [['ten', 'central tendon: does not contract', 'L'], ['mus', 'muscle fibres of the diaphragm', 'R']],
+      held: [['ten', 'tendon: pulled down', 'L'], ['mus', 'muscle fibres contracted: shorter', 'R'], ['gap', 'more space: larger volume', 'L']],
       in: [['ten', 'tendon: pulled down', 'L'], ['mus', 'muscle fibres contract: they become shorter', 'R'], ['gap', 'more space: larger volume', 'L']],
       out: [['ten', 'tendon moves up', 'L'], ['mus', 'muscle fibres relax: they become longer', 'R']],
       hard: [['ten', 'central tendon', 'L'], ['mus', 'muscle fibres: relaxed', 'R']]
     },
     ribs: {
-      rest: [['nExt', 'external intercostal muscles', 'L'], ['nInt', 'internal intercostal muscles', 'R'], ['nRib', 'rib', 'R']],
-      in: [['nExt', 'external intercostal muscles contract', 'L'], ['nInt', 'internal intercostal muscles relax', 'R'], ['nRib', 'ribs: upwards and outwards', 'R']],
-      out: [['nExt', 'external intercostal muscles relax', 'L'], ['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: downwards and inwards', 'R']]
+      rest: [['nExt', 'external intercostal muscles', 'L'], ['nIntF', 'internal intercostal muscles', 'R'], ['nRib', 'rib', 'R']],
+      in: [['nExt', 'external intercostal muscles contract', 'L'], ['nIntF', 'internal intercostal muscles relax', 'R'], ['nRib', 'ribs: upwards and outwards', 'R']],
+      held: [['nExt', 'external intercostal muscles contracted', 'L'], ['nIntF', 'internal intercostal muscles relaxed', 'R'], ['nRib', 'ribs: up and out', 'R']],
+      out: [['nExt', 'external intercostal muscles relax', 'L'], ['nIntF', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: downwards and inwards', 'R']]
     },
     ribsIn: {
       rest: [['nInt', 'internal intercostal muscles', 'R'], ['nRib', 'rib', 'R']],
-      hard: [['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: further downwards and inwards', 'R']]
+      out: [['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: downwards and inwards', 'R']],
+      hard: [['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: further downwards and inwards', 'R']],
+      hardHeld: [['nInt', 'internal intercostal muscles contracted', 'R'], ['nRib', 'ribs: further down and in', 'R']]
     }
   };
 
@@ -214,7 +221,7 @@
     var stage = h('div', 'c3v__stage'), host = h('div', 'c3v__c3'); stage.appendChild(host);
     root.appendChild(stage);
     var marksSvg = document.createElementNS(NS, 'svg'); marksSvg.setAttribute('class', 'c3v__marks'); marksSvg.setAttribute('aria-hidden', 'true'); stage.appendChild(marksSvg);
-    var KEY = GC.keyRow(); root.appendChild(KEY.el);
+    var KEY = GC.keyRow(['airin', 'airout']); root.appendChild(KEY.el);
     var MS = GC.muscles(); root.appendChild(MS.el);
     /* the gauges and the two buttons share one row on a laptop, so the chest keeps the height */
     var G = GC.gauges(), bar = h('div', 'c3v__bar'), ctl = h('div', 'c3v__ctl');
@@ -227,7 +234,7 @@
     }
     placeKey();
     if (keyQ.addEventListener) keyQ.addEventListener('change', placeKey);
-    var bIn = btn('c3v__b c3v__b--go', 'Hold to breathe in'), bOut = btn('c3v__b c3v__b--hard', 'Hold to breathe out hard');
+    var bIn = btn('c3v__b c3v__b--go', '<span>Hold to </span><span>breathe in</span>'), bOut = btn('c3v__b c3v__b--hard', '<span>Hold to </span><span>breathe out hard</span>');
     var vWhole = btn('c3v__b', 'Whole chest'), vDome = btn('c3v__b', 'Diaphragm'), vRibs = btn('c3v__b', 'Rib muscles');
     [bIn, bOut].forEach(function (b) { bar.appendChild(b); });
     /* what to look at: at the top of the picture they change */
@@ -238,10 +245,25 @@
     stage.appendChild(views);
     var A = null, AN = null, name = namer(stage, 48, 40), q = 0, d = 0, ci = 0, tq = 0, td = 0, raf = 0, last = 0;
     var mode = 'whole', from = 'whole', mk = 1, turned = false, phase = 'rest', custom = null;
-    var act = { ext: 0, int: 0, dia: 0, mv: 0, dir: 1 };      /* the arrows on the picture (GasChest.marks) */
-    var RATE = 1.15;      /* how fast the chest follows, per second; a breath in takes about two seconds */
+    var act = { ext: 0, int: 0, dia: 0, mv: 0, dir: 1, air: 0, adir: 1 };      /* the arrows on the picture (GasChest.marks) */
+    /* a breath takes about four seconds, at a steady speed with a short start and a short end: slower than a real one, so that a reader can follow the
+       volume, the pressure and the air, and the pressure stays below (or above) atmospheric pressure while the air moves */
+    var SPEED = .3, GAIN = .62, sq = 0, sd = 0, rate0 = 0, gain = 0, cx = 0;
+    /* how deep the breath in is: on the open chest less deep, where a deeper one stretched the lower bronchi out of shape */
+    function full() { return mode === 'whole' ? .65 : 1; }
+    function wantX() { var x = q / full(); return phase === 'out' ? GC.drive(x, true) : phase === 'in' ? GC.drive(x, false) : 0; }
+    function follow(x, to, s, dt) {
+      var left = to - x, dir = left < 0 ? -1 : 1, S = SPEED * full(), want = dir * Math.min(S, Math.sqrt(2 * GAIN * Math.abs(left)));
+      if (s * dir < 0) s = 0;      /* the reader changed their mind: it turns at once */
+      s += Math.max(-GAIN * dt, Math.min(GAIN * dt, want - s));
+      if (Math.abs(s) > Math.abs(want) && s * want > 0) s = want;
+      var y = x + s * dt;
+      if ((to - y) * dir <= 0 || Math.abs(to - y) < .0015) return [to, 0];
+      return [y, s];
+    }
     function vol(a, b) { return A ? A.volumeAt(a, b) : (a + b) / 2; }
-    function list() { var m = NAMES[mode]; return custom || (m[phase] && m[phase].length ? m[phase] : m.rest); }
+    /* a breath held at its end: the names say what has happened, not what is moving */
+    function list() { var m = NAMES[mode], h = q === tq && d === td && !raf; return custom || (h && phase === 'in' && m.held) || (h && phase === 'hard' && m.hardHeld) || (m[phase] && m[phase].length ? m[phase] : m.rest); }
     function drawNames() {
       if (!A) return;
       /* no names while the camera moves: each would stand on the wrong part */
@@ -254,34 +276,37 @@
       if (!A) return;
       var s = A.size(); if (!s[0]) return;
       marksSvg.setAttribute('viewBox', '0 0 ' + s[0] + ' ' + s[1]);
+      root.classList.toggle('c3v--noair', s[1] < GC.AIR_ROOM);
       marksSvg.innerHTML = GC.marks(A, from, mode, mk, 1, 1, act);
     }
-    function apply(rate, cr) {
+    function apply(rate, cr, gain) {
       if (!A) return;
-      var c = GC.pose(A, q, d, ci);
+      var c = GC.pose(A, q, d, ci, cx);
       GC.look(A, from, mode, mk, mk < 1 || turned);
       turned = false;
       GC.ghosts(A, from, mode, mk, q, d);
-      G.show(vol(q, d), rate); MS.show(c, cr); KEY.show(mode);
+      G.show(vol(q, d), rate, gain); MS.show(c, cr); KEY.show(mode);
       A.now();
       drawMarks(); drawNames();
     }
     function tick(ts) {
       raf = 0;
       var dt = last ? Math.min(.05, (ts - last) / 1000) : .016; last = ts;
-      var v0 = vol(q, d), c0 = GC.contracted(q, d, ci), k = 1 - Math.exp(-RATE * 2.2 * dt);
-      q += (tq - q) * k; d += (td - d) * k;
-      if (Math.abs(tq - q) < .003) q = tq;
-      if (Math.abs(td - d) < .003) d = td;
+      var v0 = vol(q, d), c0 = GC.contracted(q, d, ci, cx), f = follow(q, tq, sq, dt), g = follow(d, td, sd, dt);
+      q = f[0]; sq = f[1]; d = g[0]; sd = g[1];
       var wi = wantI();
       ci += (wi - ci) * (1 - Math.exp(-dt * 6));
       if (Math.abs(wi - ci) < .006) ci = wi;
+      var wx = wantX(); cx += (wx - cx) * (1 - Math.exp(-dt * 9)); if (Math.abs(wx - cx) < .006) cx = wx;
       var moving = arrows(dt);
+      var airing = Math.abs(sq) > .05 ? 1 : 0; if (airing) act.adir = sq > 0 ? 1 : -1;
+      act.air += (airing - act.air) * (1 - Math.exp(-dt * (airing ? 5 : 12))); if (Math.abs(airing - act.air) < .01) act.air = airing;
       if (mk < 1) { mk = Math.min(1, mk + dt / .95); if (mk === 1) turned = true; }
-      var c1 = GC.contracted(q, d, ci);
-      apply((vol(q, d) - v0) / dt, { dia: (c1.dia - c0.dia) / dt, ext: (c1.ext - c0.ext) / dt, int: ci > .3 && tq < q - .02 ? Math.max(.05, (c1.int - c0.int) / dt) : (c1.int - c0.int) / dt });
-      if (q !== tq || d !== td || ci !== wi || mk < 1 || moving) raf = requestAnimationFrame(tick);
-      else { last = 0; settle(); apply(0, null); }
+      var c1 = GC.contracted(q, d, ci, cx);
+      var rate = (vol(q, d) - v0) / dt, g1 = (rate - rate0) / dt; rate0 = rate; gain += (g1 - gain) * (1 - Math.exp(-dt * 14));
+      apply(rate, { dia: (c1.dia - c0.dia) / dt, ext: (c1.ext - c0.ext) / dt, int: ci > .3 && tq < q - .02 ? Math.max(.05, (c1.int - c0.int) / dt) : (c1.int - c0.int) / dt }, gain);
+      if (q !== tq || d !== td || ci !== wi || cx !== wantX() || mk < 1 || moving) raf = requestAnimationFrame(tick);
+      else { last = 0; sq = sd = rate0 = gain = act.air = 0; settle(); apply(0, null); }
     }
     /* the internal intercostal muscles: fully in a hard breath out, part of the way while the ribs move down in an ordinary one */
     function wantI() { return phase === 'hard' ? 1 : phase === 'out' && q > .004 ? .6 : 0; }
@@ -307,7 +332,7 @@
       if (phase === 'rest' && mode === 'ribsIn' && q === 0) setMode('ribs');      /* the external muscles come back */
     }
     function go() {
-      if (still()) { q = tq; d = td; ci = wantI(); if (mk < 1) { mk = 1; turned = true; } settle(); ci = wantI(); if (mk < 1) { mk = 1; turned = true; } arrows(); arrows(); apply(0, null); return; }
+      if (still()) { q = tq; d = td; ci = wantI(); if (mk < 1) { mk = 1; turned = true; } settle(); ci = wantI(); cx = wantX(); if (mk < 1) { mk = 1; turned = true; } arrows(); arrows(); apply(0, null); return; }
       if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
     }
     function press() {
@@ -322,20 +347,21 @@
     }
     function target(a, b, ph, names) { tq = a; td = b; phase = ph; custom = names || null; go(); }
     /* the two hold buttons: the pointer, or the keyboard (space or Enter held) */
-    function holdable(b, on, off) {
+    function holdable(b, lets, on, off) {
       var held = false;
-      function down(e) { if (held) return; held = true; b.classList.add('is-on'); if (e && e.pointerId != null && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (x) {} } on(); }
-      function free() { if (!held) return; held = false; b.classList.remove('is-on'); off(); }
+      var words = b.innerHTML;
+      function down(e) { if (held) return; held = true; b.classList.add('is-on'); b.innerHTML = '<span>Let go to </span><span>' + lets + '</span>'; if (e && e.pointerId != null && b.setPointerCapture) { try { b.setPointerCapture(e.pointerId); } catch (x) {} } on(); }
+      function free() { if (!held) return; held = false; b.classList.remove('is-on'); b.innerHTML = words; off(); }
       b.addEventListener('pointerdown', function (e) { e.preventDefault(); down(e); });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { b.addEventListener(t, free); });
       b.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
       b.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); free(); } });
       b.addEventListener('blur', free);
     }
-    holdable(bIn, function () { if (mode === 'ribsIn') setMode('ribs'); target(1, 1, 'in'); },
-      function () { target(0, 0, 'out'); });
+    holdable(bIn, 'breathe out', function () { if (mode === 'ribsIn') setMode('ribs'); target(full(), full(), 'in'); },
+      function () { if (mode === 'ribs') setMode('ribsIn'); target(0, 0, 'out'); });
     /* the internal muscles lie under the external ones: close to the ribs, a hard breath out shows them */
-    holdable(bOut, function () { if (mode === 'ribs') setMode('ribsIn'); target(-.35, -.35, 'hard'); }, function () { target(0, 0, 'rest'); });
+    holdable(bOut, 'go back to rest', function () { if (mode === 'ribs') setMode('ribsIn'); target(-.35, -.35, 'hard'); }, function () { target(0, 0, 'rest'); });
     vWhole.addEventListener('click', function () { setMode('whole'); });
     vDome.addEventListener('click', function () { setMode('dome'); });
     vRibs.addEventListener('click', function () { setMode('ribs'); });
@@ -354,7 +380,7 @@
     root.__chest = function () { return A; };   /* for tools/pins.mjs */
     G.show(0, 0); KEY.show('whole');
     var api = {
-      el: root, tight: stage, say: 'A real human chest. Hold a button to make the chest breathe', credit: CREDIT_B,
+      el: root, tight: stage, say: 'A real human chest. Hold a button to make the chest breathe. It breathes slowly, so that you can follow each change', note: 'The small chest beside Volume shows the space inside the thorax. Its dashed line is the space at rest.', credit: CREDIT_B,
       labels: { diaphragm: 'diaphragm', external: 'external intercostal muscles', volume: 'volume of the thorax', out: 'breathing out', internal: 'internal intercostal muscles' },
       focus: function (part) {
         if (!A) { pending = part; load(); return; }
