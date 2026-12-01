@@ -459,7 +459,6 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .c3f__h,.c3f__l{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .c3f__h{stroke:#2A0B08;stroke-opacity:.6}
 .c3f__l{stroke:#FFE9C2}
-.c3f--int .c3f__l{stroke:#FFC15A}
 .c3f__p{fill:#fff;stroke:#2A0B08;stroke-width:1.4}
 .c3k{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 13px;padding:5px 10px;background:var(--c3-bg);border-top:1px solid rgba(255,255,255,.08);color:var(--c3-soft);font-size:12px;line-height:1.3}
 .c3k__i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
@@ -469,9 +468,22 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .c3k[data-look="ribsIn"] .c3k__s--pale{background:repeating-linear-gradient(90deg,#E2C79B 0 2px,#CDAE7E 2px 3px)}
 .c3k[data-look="ribsIn"] .c3k__s--deep{background:repeating-linear-gradient(90deg,#F2A22E 0 2px,#BE7412 2px 3px)}
 /* breathing out, seen through the external muscles: either layer can be the one that is contracted */
-.c3k[data-look="ribsOut"] .c3k__s--deep{background:linear-gradient(90deg,#C8362B 0 50%,#F2A22E 50% 100%)}
-.c3k__s--tendon{background:#F2EFE7}
+.c3k[data-look="ribs"] .c3k__s--pale,.c3k[data-look="whole"] .c3k__s--pale{background:linear-gradient(90deg,#C98B84 0 50%,#DDB27E 50% 100%)}
+.c3k[data-look="ribs"] .c3k__s--deep,.c3k[data-look="whole"] .c3k__s--deep{background:linear-gradient(90deg,#C8362B 0 50%,#F2A22E 50% 100%)}
+.c3o text{fill:var(--c3-ink);stroke:var(--c3-bg);stroke-width:3;paint-order:stroke;font:600 12px Inter,system-ui,sans-serif}
+.c3o path{fill:none;stroke:var(--c3-soft);stroke-width:1.6}
 .c3k__s--rest{background:transparent;border:1.5px solid rgba(255,255,255,.72)}
+.c3k[data-look="ribs"] .c3k__s--rest,.c3k[data-look="ribsIn"] .c3k__s--rest{height:0;border:0;border-top:2px dashed #fff;border-radius:0}
+.c3k__s--pull,.c3k__s--move{width:20px;height:11px;clip-path:polygon(0 30%,55% 30%,55% 0,100% 50%,55% 100%,55% 70%,0 70%);border-radius:0;background:#fff}
+.c3k__s--move{background:#6FD07A}
+.c3k__s--air{width:9px;height:9px;border-radius:50%;background:#F2F5F7;border:1px solid #2B3A48}
+/* the pull of a muscle (white) and the movement it makes (green: blue and orange are the air's) */
+.c3a{stroke-linejoin:round;paint-order:stroke}
+.c3a--pull{fill:#fff;stroke:#1B0A08;stroke-width:3.4}
+.c3a--move{fill:#6FD07A;stroke:#071522;stroke-width:3}
+.c3r,.c3r__h{fill:none;stroke-linejoin:round}
+.c3r{stroke:#fff;stroke-width:2;stroke-dasharray:8 6}
+.c3r__h{stroke:#0B141C;stroke-opacity:.32;stroke-width:3.4}
 .c3k__s--fib{height:3px;border-radius:2px;background:#FFE9C2;box-shadow:-2px 0 0 1px #fff,2px 0 0 1px #fff}
 .c3m{position:relative;z-index:2;display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:4px 8px;padding:6px 12px;background:var(--c3-bg);border-top:1px solid rgba(255,255,255,.08);color:var(--c3-ink)}
 .c3m__i{display:flex;align-items:center;gap:7px;min-width:0}
@@ -507,7 +519,7 @@ html[data-lab-tab="do"] .viewcol #viewHost .lb{display:none}
 .pinfo__credit{display:block;margin-top:3px;font-size:11.5px;line-height:1.35;color:var(--c3-soft)}
 .c3k.c3k--over{position:absolute;z-index:2;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 84px);gap:2px 9px;padding:3px 10px;font-size:11.5px;border:0;border-radius:var(--r-pill);background:rgba(10,18,26,.76);pointer-events:none}
 .c3k.c3k--over .c3k__i[style*="hidden"]{display:none}
-.br__fig > .c3k.c3k--over{bottom:auto}
+.br__fig > .c3k.c3k--over{bottom:auto;transform:translate(-50%,-100%);max-width:calc(100% - 24px)}
 .c3v__ctl{flex:none;display:flex;flex-direction:column}
 .sim:has(> .br__pack){padding:6px 8px 8px}
 .br__pack.is-onstage .br__c3{-webkit-mask-image:linear-gradient(to bottom,#000 90%,transparent);mask-image:linear-gradient(to bottom,#000 90%,transparent)}

@@ -31,7 +31,7 @@ export const COLORS = {
    soft, a contracted one deep and bright. The diaphragm's middle is its central tendon, white, which has no muscle fibres and does
    not contract: its shape is the head's `tendon`, the same that the build uses for the movement (build_chest.py). */
 const MUSCLE_GLSL = `
-uniform float uCon; varying float vU; varying vec3 vRest;
+uniform float uCon; varying vec3 vRest;
 uniform vec2 uTC; uniform float uTB; uniform vec3 uTL[3];
 float tendonReach(float th) {
   float r = uTB;
@@ -50,19 +50,18 @@ vec3 fibreNormal(vec3 sp, vec3 sn, float dx, float dy) {
   return nl > 1e-9 ? nn / nl : sn;
 }
 vec3 muscleTone(vec3 base) {
-  vec3 pale = mix(base, vec3(dot(base, vec3(.34, .33, .33))), .42) * .86 + .05;
+  vec3 pale = mix(base, vec3(1.), .24);
   vec3 deep = pow(base, vec3(1.22)) * 1.3;
   return mix(pale, deep, uCon);
 }`;
 const SHEET_FIBRES = `
-float fW = max(fwidth(vF) / 3.1, .0001);
-float fK = 1. - smoothstep(.34, .95, fW);
-float fA = vF / 3.1;
-float fR = abs(fract(fA) - .5) * 2.;
-float fL = smoothstep(.34 - fW, .62 + fW, fR);
-muscleH = (1. - fL) * fK * .005;
-float bN = vU * 8., bW = max(fwidth(bN), .0001), bK = 1. - smoothstep(.26, .7, bW);
-diffuseColor.rgb = muscleTone(diffuseColor.rgb) * mix(1., mix(1.08, mix(.8, .68, uCon), fL), fK) * mix(1., mix(1.06, .9, smoothstep(.25, .6, abs(fract(bN) - .5) * 2.)), bK * (.45 + .55 * uCon));`;
+float fP = 5.2;   /* mm from one bundle of fibres to the next */
+float fW = max(fwidth(vF) / fP, .0001);
+float fK = 1. - smoothstep(.3, .8, fW);
+float fR = abs(fract(vF / fP) - .5) * 2.;   /* 0 along the middle of a bundle, 1 between two */
+float fL = smoothstep(.5 - fW * 1.6, .78 + fW * 1.6, fR);
+muscleH = (.5 - .5 * cos(6.283185 * fR * .5 + 3.141593)) * fK * .0045;
+diffuseColor.rgb = muscleTone(diffuseColor.rgb) * mix(1., mix(1.06, mix(.72, .36, uCon), fL), fK);`;
 const DOME_FIBRES = `
 vec2 dP = vRest.xz - uTC;
 float dR = length(dP), dTh = atan(dP.y, dP.x);
@@ -85,6 +84,10 @@ mus *= mix(1., mix(1.06, .9, smoothstep(.25, .6, abs(fract(bN) - .5) * 2.)), bK 
 mus = mix(mus, vec3(.9, .79, .73), (1. - smoothstep(.0, .09, vU)) * .55);
 vec3 ten = vec3(.95, .93, .88) * (1. - .04 * k2 * (1. - l2));
 diffuseColor.rgb = mix(mus, ten, isT);`;
+/* a window in the outer layer: in front of a line that runs down the chest, the external muscles are cut away and the internal ones under them
+   show, each with its own fibres (uWin: the line, in degrees round the chest from its side, growing towards the front; 90 and more: no window) */
+const WINDOW = 'float wA = degrees(atan(vRest.z, abs(vRest.x)));\nif (wA > uWin) discard;\n';
+const WINDOW_EDGE = '\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .93, .88), uWin < 80. ? smoothstep(.9, .5, uWin - wA) : 0.);';
 const CUT = { lung: 0xe58b95, airway: 0xf3f7fa, spine: 0xd6ccb6, rib: 0xf6efdf, sternum: 0xf6efdf, cartilage: 0xcfe6e4, ext: 0xe0705c, int: 0xf0b050, diaphragm: 0xc65a4e, heart: 0xbb857e };
 const ORDER = ['spine', 'rib', 'sternum', 'cartilage', 'int', 'ext', 'diaphragm', 'heart', 'airway', 'lung'];
 /* the cut faces are drawn in this order; the lung's comes last and leaves its mark in the stencil, so the tree of bronchi can
@@ -135,8 +138,8 @@ const VIEWS = {
   low: { p: [-.36, -.24, .9], t: [0, -.3, 0], d: 8.2 },
   /* the diaphragm alone, from the side and above (Daniel: "from the side is better"): the dome's outline, its white tendon and the fibres */
   dome: { p: [-.92, .38, .12], t: [0, -.56, .04], d: 7.7 },
-  /* close to the ribs on the body's right, near enough to see the fibres, wide enough to hold both layers' fibres and several ribs */
-  ribsNear: { p: [-.9, .1, .44], t: [-1.02, .3, .42], d: 3.95 }
+  /* the ribs from the body's right, near enough to see the fibres, wide enough to see the front of the chest move (his worksheet's picture) */
+  ribsNear: { p: [-1, .06, .2], t: [-.6, .04, .2], d: 6.1 }
 };
 
 export async function createChest(host, opts) {
@@ -161,7 +164,7 @@ export async function createChest(host, opts) {
   /* how far each muscle is contracted, 0 to 1 (api.contract) */
   const CON = { diaphragm: { value: 0 }, ext: { value: 0 }, int: { value: 0 } };
   /* the near side of the ribs taken away, so that they do not stand between the camera and the diaphragm (0 none, 1 all of it) */
-  const NEAR = { value: 0 };
+  const NEAR = { value: 0 }, WIN = { value: 99 };
   const TN = head.tendon;
   const TU = { uTC: { value: new THREE.Vector2(TN.c[0], TN.c[1]) }, uTB: { value: TN.base }, uTL: { value: TN.lobes.map((l) => new THREE.Vector3(l[0] * Math.PI / 180, l[1], l[2] * Math.PI / 180)) } };
   const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
@@ -174,24 +177,24 @@ export async function createChest(host, opts) {
   const parts = {};
 
   function morph(mat, name, geo) {
-    const hasD = !!geo.getAttribute('aD'), hasF = !!geo.getAttribute('aF');
+    const hasD = !!geo.getAttribute('aD'), hasF = !!geo.getAttribute('aF'), hasU = !!geo.getAttribute('aU');
     /* the muscle's own look goes on the drawn copy only, never on the stencil's */
     const look = mat.isMeshStandardMaterial && CON[name] ? name : null;
     const cage = mat.isMeshStandardMaterial && (name === 'rib' || name === 'cartilage' || name === 'sternum');
     mat.onBeforeCompile = (s) => {
       s.uniforms.uQ = U.uQ; s.uniforms.uD = U.uD;
-      if (look) { s.uniforms.uCon = CON[look]; Object.assign(s.uniforms, TU); }
+      if (look) { s.uniforms.uCon = CON[look]; Object.assign(s.uniforms, TU); if (look === 'ext') s.uniforms.uWin = WIN; }
       if (cage) s.uniforms.uNear = NEAR;
       s.vertexShader = s.vertexShader.replace('#include <common>',
         '#include <common>\nattribute vec3 aA; attribute vec3 aB;' + (hasD ? ' attribute vec3 aD;' : '') + (hasF ? ' attribute float aF; varying float vF;' : '') +
-        (look ? ' attribute float aU; varying float vU; varying vec3 vRest;' : '') + (cage ? ' varying float vCX;' : '') + ' uniform float uQ; uniform float uD;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = position + aA * uQ + aB * uQ * uQ' + (hasD ? ' + aD * uD' : '') + ';' + (hasF ? ' vF = aF;' : '') + (look ? ' vU = aU; vRest = position;' : '') + (cage ? ' vCX = position.x;' : ''));
+        (look ? (hasU ? ' attribute float aU; varying float vU;' : ' varying vec3 vOut;') + ' varying vec3 vRest;' : '') + (cage ? ' varying float vCX;' : '') + ' uniform float uQ; uniform float uD;')
+        .replace('#include <begin_vertex>', 'vec3 transformed = position + aA * uQ + aB * uQ * uQ' + (hasD ? ' + aD * uD' : '') + ';' + (hasF ? ' vF = aF;' : '') + (look ? (hasU ? ' vU = aU;' : ' vOut = normalMatrix * normalize(vec3(position.x, 0., position.z - .05));') + ' vRest = position;' : '') + (cage ? ' vCX = position.x;' : ''));
       if (cage) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCX; uniform float uNear;')
         .replace('#include <color_fragment>', 'if (uNear > .001 && vCX < mix(-1.7, -.3, uNear)) discard;\n#include <color_fragment>');
       if (look) {
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (hasF ? 'varying float vF;' : '') + MUSCLE_GLSL)
-          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat muscleH = 0.;' + (look === 'diaphragm' ? DOME_FIBRES : SHEET_FIBRES))
-          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n/* a reduced mesh has a few folded triangles, where the smooth normal passes through nothing: there the flat face is used, always lit from the side the camera sees */\nvec3 geoN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (geoN.z < 0.) geoN = -geoN;\nnormal = normalize(mix(geoN, normal.z < 0. ? -normal : normal, smoothstep(.3, .7, length(vNormal))));\nnormal = fibreNormal(-vViewPosition, normal, dFdx(muscleH), dFdy(muscleH));');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (hasF ? 'varying float vF;' : '') + (hasU ? 'varying float vU;' : 'varying vec3 vOut;') + (name === 'ext' ? 'uniform float uWin;' : '') + MUSCLE_GLSL)
+          .replace('#include <color_fragment>', (name === 'ext' ? WINDOW : '') + '#include <color_fragment>\nfloat muscleH = 0.;' + (look === 'diaphragm' ? DOME_FIBRES : SHEET_FIBRES) + (name === 'ext' ? WINDOW_EDGE : ''))
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n/* a reduced mesh has a few folded triangles, where the smooth normal passes through nothing: there the flat face is used, always lit from the side the camera sees */\nvec3 geoN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (geoN.z < 0.) geoN = -geoN;\nnormal = normalize(mix(geoN, normal.z < 0. ? -normal : normal, smoothstep(.3, .7, length(vNormal))));' + (hasU ? '' : '\n/* a sheet between the ribs is lit as the smooth chest wall that it is part of: the reduced sheets have small folds, which showed as bright spikes */\nvec3 oN = normalize(vOut); if (oN.z < 0.) oN = -oN; normal = normalize(mix(normal, oN, .82));') + '\nnormal = fibreNormal(-vViewPosition, normal, dFdx(muscleH), dFdy(muscleH));');
       } else if (hasF && s.fragmentShader.includes('#include <color_fragment>')) {
         /* the stencil copies of a muscle ignore colour; kept so that the varying matches */
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF;');
@@ -263,6 +266,10 @@ export async function createChest(host, opts) {
   }
   const airIn = airwayCopy(false, 60), airTop = airwayCopy(true, 61);
   airIn.onBeforeRender = (r) => r.clearDepth();
+  /* a muscle's cut face is as pale or as deep as the muscle */
+  const CAP = {}; Object.keys(CON).forEach((n) => { const deep = new THREE.Color(CUT[n]); CAP[n] = { deep, pale: deep.clone().lerp(new THREE.Color(0xffffff), .3) }; });
+  function capTone(n) { caps[n].quad.material.color.copy(CAP[n].pale).lerp(CAP[n].deep, CON[n].value); }
+  Object.keys(CON).forEach(capTone);
   let cutOn = false, cutAt = 0;
   /* the heart's front: while the cut stands in front of it (the film's first step, the front of the chest being cut away), the
      heart and the airways are drawn as ordinary parts, behind the ribs; once the cut reaches them they are drawn whole, over it */
@@ -416,7 +423,7 @@ export async function createChest(host, opts) {
     if (ghosts[name]) return ghosts[name];
     /* the ribs move outwards, over their own resting place: their outline is drawn on top of the muscle, for the near side of the chest only */
     const over = name === 'rib';
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: !over, side: THREE.DoubleSide });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: !over, side: THREE.FrontSide });
     mat.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGN; varying vec3 vGV; varying float vGX;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGN = normalize(normalMatrix * normal); vGV = -(modelViewMatrix * vec4(position, 1.)).xyz; vGX = position.x;');
@@ -481,14 +488,16 @@ export async function createChest(host, opts) {
       m.material.opacity = a; m.visible = a > .01; kick();
     },
     /* how far a muscle is contracted, 0 (relaxed) to 1 */
-    contract(name, c) { if (CON[name] && CON[name].value !== c) { CON[name].value = c; kick(); } },
+    contract(name, c) { if (CON[name] && CON[name].value !== c) { CON[name].value = c; capTone(name); kick(); } },
     cut(on, at) { cutOn = !!on; if (at != null) { cutAt = at; placeCut(); } kick(); },
     hideNear(k) { if (NEAR.value !== k) { NEAR.value = k; kick(); } },
+    /* the window in the external muscles (WINDOW); 99 for none */
+    window(deg) { if (WIN.value !== deg) { WIN.value = deg; kick(); } },
     /* the diaphragm's own cut (null: the same as the others') */
     cutDome(at) { domeAt = at; if (at != null) clipDome.constant = at; kick(); },
     /* a fibre to follow (the head's `fibres`, measured on the model): its points now, and its length as a share of its length at rest */
     fibre(group, k) {
-      const f = head.fibres[group][k], g = groups[group], q = U.uQ.value, d = U.uD.value, out = [];
+      const f = head.fibres[group][k], g = groups[f.on || group], q = U.uQ.value, d = U.uD.value, out = [];
       const pt = (i, qq, dd) => new THREE.Vector3(
         g.pos[i * 3] + g.a[i * 3] * qq + g.b[i * 3] * qq * qq + (g.d ? g.d[i * 3] * dd : 0),
         g.pos[i * 3 + 1] + g.a[i * 3 + 1] * qq + g.b[i * 3 + 1] * qq * qq + (g.d ? g.d[i * 3 + 1] * dd : 0),

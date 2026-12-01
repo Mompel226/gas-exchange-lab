@@ -180,28 +180,24 @@
   var NAMES = {
     whole: {
       rest: [['tr2', 'trachea', 'R'], ['bronchus', 'bronchus', 'R'], ['lung', 'lung', 'L'], ['rib', 'rib', 'R'], ['dia', 'diaphragm', 'R']],
-      in: [['dia', 'diaphragm contracts', 'R'], ['rib', 'ribs: upwards and outwards', 'R']],
-      out: [['dia', 'diaphragm relaxes', 'R'], ['rib', 'ribs: downwards and inwards', 'R']],
+      in: [['dia', 'diaphragm contracts: moves down', 'R'], ['rib', 'ribs: upwards and outwards', 'R']],
+      out: [['dia', 'diaphragm relaxes: moves up', 'R'], ['rib', 'ribs: downwards and inwards', 'R']],
       hard: [['intL', 'internal intercostal muscles contract', 'L'], ['rib', 'ribs: downwards and inwards', 'R']]
     },
     dome: {
       rest: [['ten', 'central tendon: does not contract', 'L'], ['mus', 'muscle fibres', 'R']],
       in: [['ten', 'tendon: pulled down', 'L'], ['mus', 'muscle fibres contract: they become shorter', 'R'], ['gap', 'more space: larger volume', 'L']],
-      out: [['ten', 'tendon: moves up', 'L'], ['mus', 'muscle fibres relax: they become longer', 'R']],
+      out: [['ten', 'tendon moves up', 'L'], ['mus', 'muscle fibres relax: they become longer', 'R']],
       hard: [['ten', 'central tendon', 'L'], ['mus', 'muscle fibres: relaxed', 'R']]
     },
     ribs: {
-      rest: [['nExt', 'external intercostal muscles', 'L'], ['nRib', 'rib', 'R']],
-      in: [['nExt', 'external intercostal muscles contract', 'L'], ['nRib', 'ribs: upwards and outwards', 'R']],
-      out: [['nExt', 'external intercostal muscles relax', 'L'], ['nRib', 'ribs: downwards and inwards', 'R']]
-    },
-    ribsOut: {
-      rest: [['nExt', 'external intercostal muscles', 'L'], ['nRib', 'rib', 'R']],
-      out: [['nExt', 'external intercostal muscles relax', 'L'], ['lInt', 'internal intercostal muscles contract', 'L'], ['nRib', 'ribs: downwards and inwards', 'R']]
+      rest: [['nExt', 'external intercostal muscles', 'L'], ['nInt', 'internal intercostal muscles', 'R'], ['nRib', 'rib', 'R']],
+      in: [['nExt', 'external intercostal muscles contract', 'L'], ['nInt', 'internal intercostal muscles relax', 'R'], ['nRib', 'ribs: upwards and outwards', 'R']],
+      out: [['nExt', 'external intercostal muscles relax', 'L'], ['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: downwards and inwards', 'R']]
     },
     ribsIn: {
-      rest: [['lInt', 'internal intercostal muscles', 'L'], ['nRib', 'rib', 'R']],
-      hard: [['lInt', 'internal intercostal muscles contract', 'L'], ['nRib', 'ribs: further downwards and inwards', 'R']]
+      rest: [['nInt', 'internal intercostal muscles', 'R'], ['nRib', 'rib', 'R']],
+      hard: [['nInt', 'internal intercostal muscles contract', 'R'], ['nRib', 'ribs: further downwards and inwards', 'R']]
     }
   };
 
@@ -235,6 +231,7 @@
     stage.appendChild(views);
     var A = null, AN = null, name = namer(stage, 48, 40), q = 0, d = 0, ci = 0, tq = 0, td = 0, raf = 0, last = 0;
     var mode = 'whole', from = 'whole', mk = 1, turned = false, phase = 'rest', custom = null;
+    var act = { ext: 0, int: 0, dia: 0, mv: 0, dir: 1 };      /* the arrows on the picture (GasChest.marks) */
     var RATE = 1.15;      /* how fast the chest follows, per second; a breath in takes about two seconds */
     function vol(a, b) { return A ? A.volumeAt(a, b) : (a + b) / 2; }
     function list() { var m = NAMES[mode]; return custom || (m[phase] && m[phase].length ? m[phase] : m.rest); }
@@ -250,7 +247,7 @@
       if (!A) return;
       var s = A.size(); if (!s[0]) return;
       marksSvg.setAttribute('viewBox', '0 0 ' + s[0] + ' ' + s[1]);
-      marksSvg.innerHTML = GC.marks(A, from, mode, mk, 1, 1);
+      marksSvg.innerHTML = GC.marks(A, from, mode, mk, 1, 1, act);
     }
     function apply(rate, cr) {
       if (!A) return;
@@ -272,26 +269,44 @@
       var wi = wantI();
       ci += (wi - ci) * (1 - Math.exp(-dt * 6));
       if (Math.abs(wi - ci) < .006) ci = wi;
+      var moving = arrows(dt);
       if (mk < 1) { mk = Math.min(1, mk + dt / .95); if (mk === 1) turned = true; }
       var c1 = GC.contracted(q, d, ci);
-      apply((vol(q, d) - v0) / dt, { dia: (c1.dia - c0.dia) / dt, ext: (c1.ext - c0.ext) / dt, int: (c1.int - c0.int) / dt });
-      if (q !== tq || d !== td || ci !== wi || mk < 1) raf = requestAnimationFrame(tick);
+      apply((vol(q, d) - v0) / dt, { dia: (c1.dia - c0.dia) / dt, ext: (c1.ext - c0.ext) / dt, int: ci > .3 && tq < q - .02 ? Math.max(.05, (c1.int - c0.int) / dt) : (c1.int - c0.int) / dt });
+      if (q !== tq || d !== td || ci !== wi || mk < 1 || moving) raf = requestAnimationFrame(tick);
       else { last = 0; settle(); apply(0, null); }
     }
     /* the internal intercostal muscles: fully in a hard breath out, part of the way while the ribs move down in an ordinary one */
     function wantI() { return phase === 'hard' ? 1 : phase === 'out' && q > .004 ? .6 : 0; }
+    /* the arrows: the pull of the muscles that contract now, then the movement they make; they stay while a breath is held */
+    function wantA() {
+      var inn = phase === 'in', out = phase === 'out' && q > .004, hard = phase === 'hard';
+      return { ext: inn ? 1 : 0, dia: inn ? 1 : 0, int: out || hard ? 1 : 0, mv: Math.abs(tq - q) > .04 && (inn || out || hard) ? 1 : 0 };      /* the movement's arrow goes when the movement stops */
+    }
+    function arrows(dt) {
+      var w = wantA(), more = false;
+      if (phase !== 'rest') act.dir = phase === 'in' ? 1 : -1;
+      Object.keys(w).forEach(function (k) {
+        var to = k === 'mv' && w.mv && Math.max(act.ext, act.int) < .6 ? 0 : w[k];      /* the movement's arrow follows the pull's */
+        act[k] += (to - act[k]) * (dt == null ? 1 : 1 - Math.exp(-dt * (to ? 5 : 12)));
+        if (Math.abs(to - act[k]) < .01) act[k] = to;
+        if (act[k] !== w[k]) more = true;
+      });
+      return more;
+    }
     /* once the chest has stopped at rest, no name still says that something is moving, and the external muscles are solid again */
     function settle() {
-      if (phase === 'out' && !custom && q === 0 && d === 0) { phase = 'rest'; if (mode === 'ribsOut') setMode('ribs'); }
+      if (phase === 'out' && !custom && q === 0 && d === 0) phase = 'rest';
+      if (phase === 'rest' && mode === 'ribsIn' && q === 0) setMode('ribs');      /* the external muscles come back */
     }
     function go() {
-      if (still()) { q = tq; d = td; ci = wantI(); if (mk < 1) { mk = 1; turned = true; } settle(); ci = wantI(); if (mk < 1) { mk = 1; turned = true; } apply(0, null); return; }
+      if (still()) { q = tq; d = td; ci = wantI(); if (mk < 1) { mk = 1; turned = true; } settle(); ci = wantI(); if (mk < 1) { mk = 1; turned = true; } arrows(); arrows(); apply(0, null); return; }
       if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
     }
     function press() {
       vWhole.setAttribute('aria-pressed', mode === 'whole' ? 'true' : 'false');
       vDome.setAttribute('aria-pressed', mode === 'dome' ? 'true' : 'false');
-      vRibs.setAttribute('aria-pressed', mode === 'ribs' || mode === 'ribsOut' || mode === 'ribsIn' ? 'true' : 'false');
+      vRibs.setAttribute('aria-pressed', mode === 'ribs' || mode === 'ribsIn' ? 'true' : 'false');
     }
     function setMode(m) {
       if (m !== mode) { from = mode; mode = m; mk = 0; custom = null; }
@@ -310,10 +325,10 @@
       b.addEventListener('keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); free(); } });
       b.addEventListener('blur', free);
     }
-    holdable(bIn, function () { if (mode === 'ribsIn' || mode === 'ribsOut') setMode('ribs'); target(1, 1, 'in'); },
-      function () { if (mode === 'ribs' && q > .05) setMode('ribsOut'); target(0, 0, 'out'); });
+    holdable(bIn, function () { if (mode === 'ribsIn') setMode('ribs'); target(1, 1, 'in'); },
+      function () { target(0, 0, 'out'); });
     /* the internal muscles lie under the external ones: close to the ribs, a hard breath out shows them */
-    holdable(bOut, function () { if (mode === 'ribs' || mode === 'ribsOut') setMode('ribsIn'); target(-.35, -.35, 'hard'); }, function () { target(0, 0, 'rest'); });
+    holdable(bOut, function () { if (mode === 'ribs') setMode('ribsIn'); target(-.35, -.35, 'hard'); }, function () { target(0, 0, 'rest'); });
     vWhole.addEventListener('click', function () { setMode('whole'); });
     vDome.addEventListener('click', function () { setMode('dome'); });
     vRibs.addEventListener('click', function () { setMode('ribs'); });
