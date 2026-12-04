@@ -109,7 +109,7 @@
     S.fig.appendChild(keyEl);
     var keyC = keyEl.children[0], keyI = keyEl.children[1];
     var lay = null, narrow = false, key = K.pinKey(S), memo = {};
-    var TL = K.timeline(M, null, MOTION, title), clock = TL.clock;
+    var TL = K.timeline(M, null, MOTION, title, K.readAt(K.withCards(STEPS, spec.cards))), clock = TL.clock;
     var itemsAt = K.itemsOf(function () { return lay; }, function (tt) { return labelsAt(clock(tt)); }, true);
     function setO(e, v) { var s = String(n1(v * 100) / 100); if (e.getAttribute('opacity') !== s) e.setAttribute('opacity', s); }
 

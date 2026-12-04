@@ -151,7 +151,7 @@
     /* the key is drawn: one sample of what the dots are */
     S.fig.appendChild(L.h('div', 'gk', '<span class="gk__i"><svg viewBox="-5 -5 10 10" aria-hidden="true"><circle r="3.6" class="ap__air"/></svg>air</span>'));
     var lay = null, narrow = false, key = K.pinKey(S), memo = {};
-    var TL = K.timeline(M, null, MOTION, title), R = TL.R, clock = TL.clock;
+    var TL = K.timeline(M, null, MOTION, title, K.readAt(K.withCards(STEPS, spec.cards))), R = TL.R, clock = TL.clock;
     var itemsAt = K.itemsOf(function () { return lay; }, function (tt) { return labelsAt(clock(tt)); }, true);
 
     function draw(tt, still) {

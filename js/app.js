@@ -292,6 +292,7 @@
      sync and on Reset: rebuilding there would throw away a half-finished experiment because the
      student looked up a word. */
   var SIM_NOT = { photo: 1, figure: 1, video: 1, watch: 1, finder: 1, table: 1, curio: 1, sound: 1, tasklist: 1, reportlinks: 1, labelphoto: 1,
+                  quickfire: 1,   /* a recall drill of its own (4 Dec 2026, widgets.js): never opened beside the questions, where its corrections would answer them */
                   lightpath: 1 };   /* Follow the light drives the station's own picture: it must never cover it */   /* pictures, recordings, stories and lists are not simulations to try beside the questions */
   var simView = null, simOpen = {}, simPick = {},
       simWide = window.matchMedia ? window.matchMedia('(min-width: 1001px)') : { matches: true, addEventListener: function () {} };
@@ -1365,6 +1366,7 @@
     else { try { localStorage.removeItem(LAB_ID + '.resets'); } catch (e) {} }
     savedAt = null;
     try { localStorage.removeItem(STORE); } catch (e) {}
+    try { localStorage.removeItem(LAB_ID + '.quickfire'); } catch (e) {}   /* their quick-fire rounds too (4 Dec 2026, widgets.js) */
     paintHeader(); paintRail(); paintPanel();
   }
   /* the page drawn again for the work it now holds */

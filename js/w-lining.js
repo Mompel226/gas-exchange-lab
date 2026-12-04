@@ -111,7 +111,7 @@
       '<span class="gk__i"><svg viewBox="-8 -7 16 14" aria-hidden="true"><path class="lg__dust" d="M-6 -3 L-1 -6 L5 -4 L7 1 L3 6 L-3 5 L-7 2 Z"/></svg>a dust particle</span>');
     S0.fig.appendChild(keyEl);
     var lay = null, narrow = false, key = K.pinKey(S0), memo = {};
-    var TL = K.timeline(M, null, MOTION, title), clock = TL.clock;
+    var TL = K.timeline(M, null, MOTION, title, K.readAt(K.withCards(STEPS, spec.cards))), clock = TL.clock;
 
     function labelsAt(t) {
       var it = [];

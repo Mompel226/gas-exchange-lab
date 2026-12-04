@@ -48,7 +48,7 @@
      and its band stays full there. Without a list the whole step moves. */
   var PACE = 1.6;
   function paceOf(P, i) { return P == null ? PACE : typeof P === 'number' ? P : (P[i] || PACE); }
-  function timeline(M, P, MOTION, title) {
+  function timeline(M, P, MOTION, title, readAt) {
     var n = M.length - 1, R = [0], run = [], mrun = [], ME = MOTION && title ? MOTION[title] : null;
     /* where step i holds, in the model: the end of its motion, just before the next step's start (which is the next
        step's first frame) */
@@ -56,7 +56,8 @@
     for (var i = 0; i < n; i++) {
       var d = M[i + 1] - M[i];
       run.push(d / paceOf(P, i)); mrun.push(ME && ME[i] != null ? Math.min(d, ME[i] + .15) : d);
-      R.push(R[i] + run[i] + .35);
+      /* and the step's words, where the widget gives readAt (WKit.readAt): counted from the step's start */
+      R.push(R[i] + Math.max(run[i] + .35, readAt ? readAt(i) : 0));
     }
     /* where a single step stops: the end of its picture's motion */
     function endOf(i) { return R[i] + mrun[i] / paceOf(P, i); }
@@ -311,7 +312,21 @@
     });
   }
 
+  /* the seconds a step's words need, for Play all (Daniel, 2 Dec 2026, of the Membrane Lab's step animations: "it goes too fast,
+     and there's a lot to read … If it goes too fast, they're not going to be able to read it"; then "Do the same in the other
+     labs"): its IGCSE lines at 120 words a minute (memory animations-wait-for-the-reader), and its IB, IB HL and beyond lines at
+     240 while the IB-and-beyond switch shows them (js/extras.js: html.no-extras hides them). steps[i].p: words, or [[level, words,
+     'html'?], …]. A single step still stops where its motion stops */
+  function readAt(steps) {
+    function words(x) { return String(x).replace(/<[^>]*>/g, ' ').replace(/\*\*/g, '').split(/\s+/).filter(Boolean).length; }
+    return function (i) {
+      var st = steps[i]; if (!st || st.p == null) return 0;
+      if (!Array.isArray(st.p)) return .5 * words(st.p);
+      var extra = !document.documentElement.classList.contains('no-extras');
+      return st.p.reduce(function (a, q) { return a + (q[0] === 'ig' ? .5 * words(q[1]) : extra ? .25 * words(q[1]) : 0); }, 0);
+    };
+  }
   global.WKit = { world: world, rbcDefs: rbcDefs, rbc: rbc, pinKey: pinKey, names: names, margins: margins, n1: n1, seg: seg, ease: ease, clamp01: clamp01, lerp: lerp, len: len, rng: rng, fitType: fitType,
-                  timeline: timeline, readerSteps: readerSteps, stillsOf: stillsOf, itemsOf: itemsOf, frameOf: frameOf, drawLabels: drawLabels, shell: shell,
+                  timeline: timeline, readAt: readAt, readerSteps: readerSteps, stillsOf: stillsOf, itemsOf: itemsOf, frameOf: frameOf, drawLabels: drawLabels, shell: shell,
                   mount: mount, withCards: withCards, NS: NS };
 })(window);

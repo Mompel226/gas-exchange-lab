@@ -36,6 +36,7 @@ stations follow the order of the lessons and the words of the T11 revision summa
 | 🔍 **The surface, feature by feature** | zoom out from one alveolus to both lungs; compare a thin surface with a thick one; see what happens to the gradients when the air stops changing |
 | 🧪 **A limewater bench** | breathe in and out through two tubes of limewater and see which one turns cloudy first |
 | ❌ **Remember it with X** | Dr Mompel's own diagram to fill in: in e**x**piration, the e**x**ternal intercostal muscles rela**x** |
+| ⏱️ **Quick-fire** | inspiration or expiration? 17 short questions in a new order each time: which muscles contract, which way the ribs move, what happens to the volume and the pressure. After two rounds with no wrong answer a timer starts, and you try to be faster than your own best time |
 | 🎬 **Step by step** | a breath of air from the nose to the alveoli; the gases at the wall; what happens to the air in the lungs; breathing in and out; from active muscles to deeper breathing; mucus and cilia at work. Each step waits for “Next step” |
 | 📝 **Your investigation** | what to do in the breathing-rate practical and what is marked, with a link from each part of the report to the place in the [Write-Up Lab](https://nlcsbiology.com/write-up-lab/) where you practise it. The lab never does the work for you |
 | 📖 **A shared glossary** | one wording per term, the same in every lab; press 한국어, 中文 or 日本語 to see each word's name in Korean, Chinese or Japanese (the definitions stay in English) |

@@ -62,7 +62,7 @@
     { t: 3.6, h: 'A cluster of alveoli', p: [['ig', 'The alveoli are packed together in small groups, called **clusters**. Each alveolus adds its own wall to the surface for gas exchange.'], ['bey', 'A cluster of alveoli is an **alveolar sac**.']] },
     { t: 8.2, h: 'Clusters on every bronchiole', p: [['ig', 'Each **bronchiole** divides and ends in **many clusters**. This drawing shows only one small branch.'], ['ib', 'A **branched network of bronchioles** is an adaptation of the lungs for gas exchange: the branches carry air to millions of alveoli, in every part of both lungs.']] },
     { t: 12.2, h: 'Millions of alveoli', p: [['ig', 'Every bronchiole in the two lungs ends like this.'], ['ig', 'So the lungs contain **millions of alveoli**.', 'card'], ['bey', 'An adult has about **480 million** alveoli. This number is not in the syllabus.']] },
-    { t: 18.4, h: 'A very large surface area', p: [['ig', 'So the **total surface area** is **very large**, and the **rate of diffusion** is high.', 'card'], ['ib', 'Gas exchange is a **vital function** in all organisms, and the challenges become greater as an organism becomes larger: its **surface area-to-volume ratio** decreases, and the distance from its centre to its outside increases. The surface of a large body cannot exchange gases fast enough for all its cells, so the body needs a gas-exchange organ with a very **high surface area**, such as the alveolar lungs of a mammal.'], ['bey', 'If you spread the walls of all the alveoli flat, the walls cover about **130 m²**. This is about half a tennis court. Your skin is about 2 m². These numbers are not in the syllabus.']] }
+    { t: 18.4, h: 'A very large surface area', p: [['ig', 'So the **total surface area** is **very large**, and the **rate of diffusion** is high.', 'card'], ['ib', 'Gas exchange is a **vital function** in all organisms, and gas exchange becomes harder as an organism becomes larger: its **surface area-to-volume ratio** decreases and the distance from its surface to its centre increases. So a large body needs a gas-exchange organ with a very **high surface area**, such as the alveolar lungs of a mammal.'], ['bey', 'If you spread the walls of all the alveoli flat, the walls cover about **130 m²**. This is about half a tennis court. Your skin is about 2 m². These numbers are not in the syllabus.']] }
   ];
   var SA_M = [0, 3.6, 8.2, 12.2, 18.4, 24.4];
   var SA_MOTION = { 'A large surface area: from one alveolus to both lungs': [3.4, 4, 3.6, 5.8, 4.2] };
@@ -125,7 +125,7 @@
     gAlv.innerHTML = '<image href="assets/photos/sv-alveoli.svg" x="0" y="0" width="262" height="380"/>';
     var bgR = document.createElementNS(NSV, 'rect'); bgR.setAttribute('width', W); bgR.setAttribute('height', H); bgR.setAttribute('class', 'df__far');
     T.art.appendChild(bgR); T.art.appendChild(gBody); T.art.appendChild(gAlv); T.art.appendChild(gLive);
-    var TL = K.timeline(SA_M, null, SA_MOTION, title), R = TL.R, clock = TL.clock;
+    var TL = K.timeline(SA_M, null, SA_MOTION, title, K.readAt(K.withCards(SA_STEPS, spec.cards))), R = TL.R, clock = TL.clock;
     function labelsAt(t) {
       var c = camA(t), it = [], p;
       function put(id, text, q, side) { it.push({ id: id, text: text, x: q[0], y: q[1], side: side }); }
@@ -238,7 +238,7 @@
     var S = K.shell(spec, 'tw', title, 'The two thin walls between the air and the blood, the short diffusion distance across them, then a thin and a thick surface side by side with oxygen crossing each.', []);
     var T = stage(S, 'tw', u, '<clipPath id="' + u + 'pan"><rect x="0" y="' + PY0 + '" width="' + PW + '" height="' + (PY1 - PY0) + '" rx="8"/></clipPath>');
     var showKey = keyOf(S, u, ['o2', 'hb', 'rbc']);
-    var TL = K.timeline(TW_M, null, TW_MOTION, title), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; }, read0 = 0;
+    var TL = K.timeline(TW_M, null, TW_MOTION, title, K.readAt(K.withCards(TW_STEPS, spec.cards))), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; }, read0 = 0;
     function zoomAt(t) { return lerp(1, 1.65, ease(seg(t, 4.3, 6.2))); }
     /* the point of the section at the middle of the picture: its own middle at first, the two walls once it has closed in */
     function midAt(t) { var k = ease(seg(t, 4.3, 6.2)); return [lerp(W / 2, ZX, k), lerp(H / 2, ZY, k)]; }
@@ -455,7 +455,7 @@
     var gO = S.read.querySelector('.fa__gf--o'), gC = S.read.querySelector('.fa__gf--c');
     var T = stage(S, 'fa', u);
     var showKey = keyOf(S, u, ['o2', 'co2', 'rbc']);
-    var TL = K.timeline(FA_M, null, FA_MOTION, title), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; }, airAt = makeAir();
+    var TL = K.timeline(FA_M, null, FA_MOTION, title, K.readAt(K.withCards(FA_STEPS, spec.cards))), R = TL.R, clock = TL.clock, worldAt = function (m) { return m; }, airAt = makeAir();
     function labelsAt(t) {
       var r = radius(t), it = [];
       it.push({ id: 'br', text: 'bronchiole', x: 118, y: 62, side: 'L' });
