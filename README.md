@@ -40,6 +40,8 @@ stations follow the order of the lessons and the words of the T11 revision summa
 | 🎬 **Step by step** | a breath of air from the nose to the alveoli; the gases at the wall; what happens to the air in the lungs; breathing in and out; from active muscles to deeper breathing; mucus and cilia at work. Each step waits for “Next step” |
 | 📝 **Your investigation** | what to do in the breathing-rate practical and what is marked, with a link from each part of the report to the place in the [Write-Up Lab](https://nlcsbiology.com/write-up-lab/) where you practise it. The lab never does the work for you |
 | 📖 **A shared glossary** | one wording per term, the same in every lab; press 한국어, 中文 or 日本語 to see each word's name in Korean, Chinese or Japanese (the definitions stay in English) |
+| 🎓 **IB and beyond, your choice** | a switch at the top of every station's Learn tab, *Show IB and beyond the syllabus*: on the first time a pupil opens the lab; turned off, it hides the IB lines and the ideas beyond the IGCSE syllabus, and the lab remembers the choice |
+| ✏️ **Typed answers** | hyphens and spaces do not count (*semi-permeable* = *semipermeable*); the right word with another ending or a small spelling slip counts as right, shown in amber with a short note so the pupil puts it right; a word that could be another term is never accepted by its sound |
 
 > [!NOTE]
 > **The right answers are stored only as scrambled fingerprints.** The lab can tell a student they are wrong, but its
