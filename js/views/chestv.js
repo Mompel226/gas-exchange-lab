@@ -37,7 +37,7 @@
         var p = q.at || A.project(q.g, q.i, false);
         return { id: q.id, text: q.text, x: p.x, y: p.y, side: q.side || (p.x < W / 2 ? 'L' : 'R') };
       });
-      var o = { left: band, right: W - band, font: f, top: topGap || 26, bottom: H - (botGap || 8), gap: 5, width: band - 15, measure: wide(f) };
+      var o = { left: band, right: W - band, font: f, top: topGap || 26, bottom: H - Math.max(10, botGap || 8), gap: 5, width: band - 23, measure: wide(f) };   /* each name's far end 10 px inside the picture's side (it had stood 2 px from it; tools/edge-names.mjs, 9 Dec 2026) */
       svg.innerHTML = global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'L'; }) })) +
         global.CircLearn.labels(Object.assign({}, o, { items: items.filter(function (q) { return q.side === 'R'; }) }));
     };

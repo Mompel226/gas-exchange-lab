@@ -295,7 +295,8 @@
         return '<text x="' + n1(W > 430 ? 78 : 66) + '" y="' + n1(H * .22 + n * 15) + '" text-anchor="end">' + s + '</text>';
       }).join('') + '</g>';
     }
-    /* which way round: the picture is close, so a small cross says where the head, the abdomen, the back and the front of the body are */
+    /* which way round: the picture is close, so a small cross says where the head, the abdomen, the back and the front of the body are;
+       the names on the right stop above it (the film's lay.inBR), or "muscle fibres: relaxed" lay on "abdomen" (9 Dec 2026) */
     if (ribs > .04 && A.size()[0] > 430 && A.size()[1] > 400) {
       var cx0 = W - 57, cy0 = Math.min(H * .85, H - 84);      /* above the key and the i */
       out += '<g class="c3o" opacity="' + n1(ribs * 100) / 100 + '"><path d="M' + n1(cx0 - 13) + ' ' + n1(cy0) + 'h26M' + n1(cx0) + ' ' + n1(cy0 - 13) + 'v26"/>' +
@@ -561,7 +562,7 @@
         WIN.x1 = w; WIN.y1 = room;
         svg.setAttribute('viewBox', '0 0 ' + w + ' ' + room);
         model.removeAttribute('transform');
-        lay = { tall: false, win: WIN, f: 13.5, mL: band + 12, mR: band + 12, inL: band, inR: w - band, inB: 40, vb: { x: 0, y: 0, w: w, h: room, bw: w, bh: room }, to: function (x, y) { return [x, y]; } };
+        lay = { tall: false, win: WIN, f: 13.5, mL: band + 12, mR: band + 12, inL: band, inR: w - band, inB: 40, inBR: w > 430 && room > 400 ? 124 : 0, vb: { x: 0, y: 0, w: w, h: room, bw: w, bh: room }, to: function (x, y) { return [x, y]; } };
         host.style.left = '0'; host.style.top = '0'; host.style.width = w + 'px'; host.style.height = room + 'px';
         KEYR.el.style.top = (room - 6) + 'px';
       } else {

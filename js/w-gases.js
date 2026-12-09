@@ -437,8 +437,12 @@
       /* those crossing now go over the wall, and the wall's words stay on top so that they can always be read */
       ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1;
       for (var q = 0; q < mv.length; q += 3) { ctx.fillStyle = INK[mv[q + 2]]; ctx.beginPath(); ctx.arc(mv[q], mv[q + 1], r * 2, 0, 6.2832); ctx.fill(); ctx.stroke(); }
-      ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '600 12.5px Inter, system-ui, sans-serif';
+      /* a line of words a phone's canvas is too narrow for is drawn a little smaller, never under 10 px, so it ends inside the
+         picture (two lines had run 2 to 14 px past its right edge; tools/edge-names.mjs, 9 Dec 2026) */
+      function fitTo(txt, weight, px, room) { ctx.font = weight + ' ' + px + 'px Inter, system-ui, sans-serif'; var tw = ctx.measureText(txt).width; if (tw > room) ctx.font = weight + ' ' + Math.max(10, px * room / tw).toFixed(2) + 'px Inter, system-ui, sans-serif'; }
+      ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       [['wall of the alveolus, with a moist surface', wallY, '#F2B8B8', '#4A1418'], ['blood in a capillary', bloodY, '#7E2238', '#FFE9EA']].forEach(function (w) {
+        fitTo(w[0], 600, 12.5, bw - 22);
         var tw = ctx.measureText(w[0]).width;
         ctx.fillStyle = w[2]; ctx.fillRect(bx + 4, w[1] + 3, tw + 8, band - 4);
         ctx.fillStyle = w[3]; ctx.fillText(w[0], bx + 8, w[1] + band / 2 + 1);
@@ -450,7 +454,7 @@
       if (low) {
         /* on a phone the two lines do not fit side by side */
         ctx.fillStyle = '#A9B7C4'; ctx.font = '500 12.5px Inter, system-ui, sans-serif';
-        if (cw < 400) ctx.fillText(low, bx + 2, ly + 16);
+        if (cw < 400) { fitTo(low, 500, 12.5, bw - 12); ctx.fillText(low, bx + 2, ly + 16); }
         else { ctx.textAlign = 'right'; ctx.fillText(low, bx + bw - 2, ly); ctx.textAlign = 'left'; }
       }
       var pct = function (n) { var v = n / 25; return v < .1 ? v.toFixed(2) : v < 10 ? (Math.round(v * 10) / 10).toString() : String(Math.round(v)); };
