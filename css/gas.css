@@ -814,3 +814,9 @@ html[data-lab-tab="do"][data-prac-hide~="bar"] .viewcol #viewHost .vbar{visibili
 /* a graph in a question (js/engine-ext.js, qgraph) */
 .qgraph svg{display:block;width:100%;max-width:470px;height:auto;margin:0 auto}
 .qgraph text{font-family:var(--font)}
+
+/* A right answer is green in every lab (Daniel, 10 Dec 2026: "when I get one correct, the background is red ... very
+   confusing"). This lab's own accent (blue) colours the lab, never a mark: app.css draws a right answer from
+   --accent, so on a right answer the accent is the green --ok, as in every other lab, bright and dark. */
+.submsg.ok,.gap.ok,.slot.ok,.opt.ok,.oitem.ok,.order.is-ok,.mitem.ok,.bin .tok.ok,.ph__state.on,.verdict.ok,.feedback.ok,
+.gridq tr.ok,.act.is-right .hs__pt[aria-pressed="true"]{--accent:var(--ok);--accent-2:var(--ok);--accent-tint:var(--ok-tint)}
